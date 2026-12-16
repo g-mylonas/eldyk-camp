@@ -60,6 +60,8 @@ body.touch #keys{display:none}
 @media(max-width:600px){#keys{display:none}}
 .lbl{position:fixed;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font:500 11px/1.1 "IBM Plex Sans Condensed",sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.9);padding:2px 6px;border-radius:4px;background:rgba(10,12,14,.42);margin-top:-6px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .lbl small{display:none}
+.lbl.num{font:600 11px/1 "IBM Plex Sans",sans-serif;min-width:20px;text-align:center;padding:3px 5px;border-radius:10px;background:rgba(14,18,20,.72);border:1px solid rgba(255,255,255,.55);color:#fff}
+body.nonum .lbl.num{display:none!important}
 .lbl.camp{border-color:#1f6fff}.lbl.church,.lbl.gate{border-color:#fff}.lbl.hill{border-color:var(--gr)}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
 .note a{color:#8fb4ff}
@@ -142,6 +144,9 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
         <input type="range" id="sun" min="6" max="19.5" step="0.25" value="16.5">
         <label for="ex">Κατακόρυφη υπερβολή <b id="exv">1.5×</b></label>
         <input type="range" id="ex" min="1" max="4" step="0.1" value="1.5">
+      </div>
+      <div class="sec"><h2>Ετικέτες</h2>
+        <div class="seg" id="numtog"><button data-n="1" class="on">Αριθμοί κτιρίων</button><button data-n="0">Χωρίς αριθμούς</button></div>
       </div>
       <div class="sec"><h2>Ποιότητα γραφικών</h2>
         <div class="seg" id="qual">
@@ -632,6 +637,24 @@ function makeMarkers(){
     markers.push(s);
   }
 }
+// ---------- Αριθμοί κτιρίων: τμήματα που ακουμπούν μεταξύ τους παίρνουν τον ίδιο αριθμό ----------
+const NUMS=[];
+function makeBuildingNumbers(){
+  const all=BUILDINGS.concat(QUONSETS).filter(b=>b.pts&&b.type!=='pitch');
+  const inside=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>p[1])!==(zj>p[1])&&p[0]<(xj-xi)*(p[1]-zi)/(zj-zi)+xi)c=!c;}return c;};
+  const segd=(p,a,b)=>{const vx=b[0]-a[0],vz=b[1]-a[1],L=vx*vx+vz*vz,t=L?Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vz)/L)):0;return Math.hypot(p[0]-a[0]-vx*t,p[1]-a[1]-vz*t);};
+  const near=(A,B)=>A.some(p=>inside(p,B))||B.some(p=>inside(p,A))||A.some(p=>B.some((q,i)=>segd(p,q,B[(i+1)%B.length])<0.8))||B.some(p=>A.some((q,i)=>segd(p,q,A[(i+1)%A.length])<0.8));
+  const par=all.map((_,i)=>i), f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(Math.hypot(all[i].x-all[j].x,all[i].z-all[j].z)<80&&near(all[i].pts,all[j].pts))par[f(j)]=f(i);
+  const groups=new Map(); all.forEach((b,i)=>{const r=f(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(b);});
+  // σταθερή αρίθμηση: το num του κάθε περιγράμματος (από Βορρά προς Νότο, από Δύση προς Ανατολή)· νέα κτίρια χωρίς num παίρνουν τους επόμενους αριθμούς
+  let next=Math.max(0,...all.map(b=>b.num||0));
+  const list=[...groups.values()].map(g=>({g,n:Math.min(...g.map(b=>b.num||1e9))})); list.sort((a,b)=>a.n-b.n); for(const o of list)if(o.n===1e9)o.n=++next;
+  for(const {g,n} of list){
+    const pts=g.flatMap(b=>b.pts), x=pts.reduce((a,p)=>a+p[0],0)/pts.length, z=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+    const el=document.createElement('div'); el.className='lbl num'; el.textContent=n; labelsEl.appendChild(el);
+    NUMS.push({n,x,z,el,names:g.map(b=>b.name),h:g.some(b=>!b.type)?7.5:5.5});}
+}
 function placeSites(){
   if(!markers.length)return;
   for(const s of markers) s.grp.position.set(s.x,yOf(s.h),s.z);
@@ -642,6 +665,7 @@ function updateLabels(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
   const put=(el,x,y,z)=>{v3.set(x,y,z).project(camera);const vis=v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1;el.style.display=vis?'':'none';if(vis)el.style.transform=`translate(${(v3.x*.5+.5)*w}px,${(-v3.y*.5+.5)*h}px) translate(-50%,-100%)`;};
   for(const s of markers) if(s.hidden) s.el.style.display='none'; else put(s.el,s.x,yOf(s.h)+(s.off||38),s.z);
+  for(const b of NUMS){put(b.el,b.x,yOf(sampleH(b.x,b.z))+b.h,b.z); if(b.el.style.display!=='none'&&camera.position.distanceTo(v3.set(b.x,camera.position.y,b.z))>1400)b.el.style.display='none';}
 }
 
 // ---------- Ήλιος (Λευκωσία, 12 Αυγούστου) ----------
@@ -675,7 +699,7 @@ const VIEWS=[
   {name:'Στο έδαφος', f:()=>({t:[cam().x,cy()+2,cam().z],c:[cam().x+30,yOf(sampleH(cam().x+30,cam().z+260))+1.7,cam().z+260]})}
 ];
 let tween=null;
-if(location.search.includes('debug'))window.__dbg={goView,get Q(){return QUONSETS;},get B(){return BUILDINGS;},yOf:(...a)=>yOf(...a),sampleH:(...a)=>sampleH(...a)};
+if(location.search.includes('debug'))window.__dbg={goView,get Q(){return QUONSETS;},get B(){return BUILDINGS;},get N(){return NUMS.map(b=>({n:b.n,names:b.names}));},yOf:(...a)=>yOf(...a),sampleH:(...a)=>sampleH(...a)};
 function goView(v){
   const {t,c}=v.f(); const d=new THREE.Vector3(); camera.getWorldDirection(d); vel.set(0,0,0);
   tween={t0:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1600,fromC:camera.position.clone(),fromT:camera.position.clone().addScaledVector(d,80),toC:new THREE.Vector3(...c),toT:new THREE.Vector3(...t)};
@@ -746,6 +770,7 @@ document.getElementById('surf').addEventListener('click',e=>{const b=e.target.cl
   for(const x of e.currentTarget.children)x.classList.toggle('on',x===b); terrain.material=mats[b.dataset.s];});
 const ex=document.getElementById('ex');
 ex.addEventListener('input',()=>{exag=+ex.value;document.getElementById('exv').textContent=exag.toFixed(1)+'×';if(terrain)applyExag();});
+document.getElementById('numtog').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of e.currentTarget.children)x.classList.toggle('on',x===b);document.body.classList.toggle('nonum',b.dataset.n==='0');});
 const sunIn=document.getElementById('sun'); sunIn.addEventListener('input',()=>setSun(+sunIn.value));
 const ui=document.getElementById('ui'), mt=document.getElementById('mintog');
 mt.addEventListener('click',()=>{const m=ui.classList.toggle('min');mt.textContent=m?'+':'−';mt.setAttribute('aria-expanded',String(!m));});
@@ -961,7 +986,7 @@ function placeHelipads(){for(const h of HELIPADS){if(!h.g)continue;const top=Mat
 
 // ---------- Κτίρια από περιγράμματα (GeoJSON Γιώργου) ----------
 const BUILDINGS=[
-  {name:'Κτίριο 1 (μακρόστενο, χρήση άγνωστη)', type:'barrack', ll:[[35.175852,33.305218],[35.176158,33.305415],[35.176206,33.305307],[35.175899,33.305109]], yard:'south'}
+  {name:'Κτίριο 1 (μακρόστενο, χρήση άγνωστη)', num:29, type:'barrack', ll:[[35.175852,33.305218],[35.176158,33.305415],[35.176206,33.305307],[35.175899,33.305109]], yard:'south'}
 ];
 function buildBarrack(len,wid,yard){
   const g=new THREE.Group(), H=3.3, T=wid/2-0.15;                 // T: εξωτερική επιφάνεια τοίχου (μακριές πλευρές)
@@ -1017,7 +1042,7 @@ function buildBuildings(){
     const rot=Math.atan2(-dx,-dz);
     flattenUnder(pts,7);
     b.g=mergeGroup(buildBarrack(len,wid,b.yard==='south')); b.g.rotation.y=rot; scene.add(b.g);
-    b.x=cx; b.z=cz; b.len=len; b.rot=rot;
+    b.x=cx; b.z=cz; b.len=len; b.rot=rot; b.pts=pts;
   }
   applyExag();
 }
@@ -1025,49 +1050,49 @@ function placeBuildings(){for(const b of BUILDINGS){if(b.g)b.g.position.set(b.x,
 
 // ---------- Ημικυλινδρικά παραπήγματα τύπου Nissen (περιγράμματα + σκίτσο Γιώργου) ----------
 const QUONSETS=[
-  {name:'Παράπηγμα Nissen 1', ll:[[35.17653,33.306991],[35.176325,33.306902],[35.176303,33.30698],[35.176508,33.307068]]},
-  {name:'Παράπηγμα Nissen 2', ll:[[35.176561,33.307148],[35.176213,33.306997],[35.176188,33.307083],[35.176536,33.307234]]},
-  {name:'Παράπηγμα Nissen 3', ll:[[35.176125,33.307244],[35.176413,33.307362],[35.176434,33.307285],[35.176146,33.307167]]},
-  {name:'Παράπηγμα Nissen 4', ll:[[35.17699,33.307136],[35.176807,33.307056],[35.176779,33.30715],[35.176967,33.30723]]},
-  {name:'Παράπηγμα Nissen 5', ll:[[35.176942,33.30731],[35.176754,33.307239],[35.176728,33.307324],[35.17692,33.3074]]},
-  {name:'Παράπηγμα Nissen 7 (Γιώργος)', ll:[[35.177021,33.306967],[35.176866,33.306907],[35.17684,33.307002],[35.176991,33.307063]]},
-  {name:'Παράπηγμα Nissen 8 (Γιώργος)', ll:[[35.176896,33.307477],[35.1767,33.307398],[35.176672,33.307481],[35.176869,33.307568]]},
-  {name:'Κτίριο Α βόρεια των Nissen, τμήμα 1 (Γιώργος)', type:'barrack', ll:[[35.177165,33.307499],[35.177236,33.30753],[35.177256,33.307464],[35.177185,33.307433]]},
-  {name:'Κτίριο Α βόρεια των Nissen, τμήμα 2 (Γιώργος)', type:'barrack', ll:[[35.177234,33.30753],[35.177426,33.307615],[35.177462,33.307496],[35.17727,33.307411]]},
-  {name:'Κτίριο Β βόρεια των Nissen (Γιώργος)', type:'barrack', ll:[[35.177415,33.307689],[35.177101,33.307543],[35.17707,33.307643],[35.177387,33.307782]]},
-  {name:'Κτίριο Γ βόρεια των Nissen, τμήμα 1 (Γιώργος)', type:'barrack', ll:[[35.177358,33.307845],[35.177311,33.307824],[35.177291,33.307889],[35.177338,33.30791]]},
-  {name:'Κτίριο Γ βόρεια των Nissen, τμήμα 2 (Γιώργος)', type:'barrack', ll:[[35.177312,33.307825],[35.177107,33.307733],[35.177077,33.307834],[35.177282,33.307927]]},
-  {name:'Κτίριο Δ βόρεια των Nissen (Γιώργος)', type:'barrack', ll:[[35.177761,33.307849],[35.17755,33.307744],[35.177524,33.307827],[35.177731,33.307935]]},
-  {name:'Κτίριο Ε βόρεια των Nissen (Γιώργος)', type:'barrack', ll:[[35.177859,33.30777],[35.177594,33.307626],[35.177563,33.307723],[35.177829,33.30786]]},
-  {name:'Κτίριο ΣΤ βόρεια (Γιώργος), τμήμα 1', type:'barrack', ll:[[35.178376,33.308095],[35.178356,33.308166],[35.17852,33.308237],[35.178541,33.308166]]},
-  {name:'Κτίριο ΣΤ βόρεια (Γιώργος), τμήμα 2', type:'barrack', ll:[[35.178375,33.308172],[35.178368,33.308198],[35.178513,33.308261],[35.178521,33.308235]]},
-  {name:'Κτίριο ΣΤ βόρεια (Γιώργος), τμήμα 3', type:'barrack', ll:[[35.178352,33.308189],[35.178331,33.308261],[35.178496,33.308331],[35.178516,33.30826]]},
-  {name:'Κτίριο Ζ βόρεια (Γιώργος)', type:'barrack', ll:[[35.178481,33.308402],[35.178327,33.308319],[35.178292,33.308417],[35.178453,33.308489]]},
-  {name:'Κτίριο δυτικά (~29×10 m) (Γιώργος, buildings_9)', type:'barrack', ll:[[35.177485,33.307018],[35.177248,33.306885],[35.177212,33.306981],[35.177447,33.307117]]},
-  {name:'Μικρό κτίριο 1 (Γιώργος, buildings_9)', type:'barrack', ll:[[35.177941,33.307426],[35.177842,33.307383],[35.177815,33.307462],[35.17792,33.307512]]},
-  {name:'Μικρό κτίριο 2 (Γιώργος, buildings_9)', type:'barrack', ll:[[35.177966,33.307329],[35.177913,33.307308],[35.177883,33.307378],[35.177939,33.307407]]},
-  {name:'Μικρό κτίριο 3 (Γιώργος, buildings_9)', type:'barrack', ll:[[35.177987,33.307254],[35.177906,33.307219],[35.177883,33.307274],[35.177969,33.307311]]},
-  {name:'Κτίριο νοτιοδυτικά (~30×10 m) (Γιώργος, buildings_10)', type:'barrack', ll:[[35.176486,33.306461],[35.176731,33.306594],[35.176769,33.306494],[35.176525,33.306354]]},
-  {name:'Κτίριο κοντά στο Διοικητήριο, δυτικό 1 (~28×12 m) (Γιώργος, buildings_11)', type:'barrack', ll:[[35.17583,33.307496],[35.175593,33.307397],[35.175554,33.307524],[35.175793,33.307624]]},
-  {name:'Μικρό κτίριο κοντά στο Διοικητήριο (~9×9 m) (Γιώργος, buildings_11)', type:'barrack', ll:[[35.175432,33.307406],[35.175352,33.307376],[35.175328,33.307471],[35.175396,33.307511]]},
-  {name:'Κτίριο κοντά στο Διοικητήριο, δυτικό 2 (~29×10 m) (Γιώργος, buildings_11)', type:'barrack', ll:[[35.17583,33.307155],[35.175581,33.307045],[35.17555,33.307158],[35.175799,33.307259]]},
-  {name:'Κτίριο σε σχήμα Γ δίπλα στο Κτίριο 1, τμήμα 1 (Γιώργος, buildings_11)', type:'barrack', ll:[[35.176262,33.305409],[35.176456,33.305493],[35.176473,33.305436],[35.176279,33.305351]]},
-  {name:'Κτίριο σε σχήμα Γ δίπλα στο Κτίριο 1, τμήμα 2 (Γιώργος, buildings_11)', type:'barrack', ll:[[35.176454,33.305492],[35.176514,33.305518],[35.176548,33.305401],[35.176489,33.305375]]},
-  {name:'Παράπηγμα Nissen 6', ll:[[35.176394,33.307442],[35.176101,33.307316],[35.176075,33.307407],[35.176368,33.307533]]},
-  {name:'Κτίριο σε σχήμα Γ, όχι Nissen (Γιώργος), μικρό τμήμα', type:'barrack', ll:[[35.176359,33.306524],[35.176307,33.306692],[35.176399,33.306738],[35.176451,33.30657]]},
-  {name:'Κτίριο σε σχήμα Γ, όχι Nissen (Γιώργος), κύριο τμήμα', type:'barrack', ll:[[35.176451,33.30657],[35.176381,33.306799],[35.176524,33.306879],[35.176597,33.306651]]},
-  {name:'2ος Λόχος, κτίριο 1 (Γιώργος)', type:'barrack', ll:[[35.178022,33.308022],[35.178258,33.308117],[35.178279,33.30804],[35.178043,33.307945]]},
-  {name:'2ος Λόχος, κτίριο 2 (Γιώργος)', type:'barrack', ll:[[35.178249,33.308147],[35.178024,33.308059],[35.178008,33.30812],[35.178233,33.308208]]},
-  {name:'Μαγειρεία, κύριο τμήμα (Γιώργος)', type:'barrack', ll:[[35.177955,33.307617],[35.178066,33.307655],[35.178137,33.307341],[35.178026,33.307304]]},
-  {name:'Μαγειρεία, διάδρομος (Γιώργος)', type:'barrack', ll:[[35.178077,33.307597],[35.178334,33.307683],[35.178344,33.307636],[35.178087,33.30755]]},
-  {name:'Μαγειρεία, πτέρυγα 1 (Γιώργος)', type:'barrack', ll:[[35.178163,33.307705],[35.178207,33.30772],[35.178224,33.307642],[35.178181,33.307627]]},
-  {name:'Μαγειρεία, πτέρυγα 2 (Γιώργος)', type:'barrack', ll:[[35.178271,33.307749],[35.178308,33.307762],[35.178328,33.307676],[35.17829,33.307664]]},
-  {name:'Μακρόστενο κτίριο με σειρά δωματίων (σήμερα ερείπιο)', type:'rooms', ll:[[35.176672,33.30779],[35.176582,33.307747],[35.176417,33.308361],[35.176498,33.308385]]},
-  {name:'Ισόγειο κτίριο (χρήση άγνωστη), τμήμα 1 (Γιώργος)', type:'barrack', ll:[[35.177472,33.307995],[35.177569,33.308039],[35.177601,33.307934],[35.177503,33.30789]]},
-  {name:'Ισόγειο κτίριο (χρήση άγνωστη), τμήμα 2 (Γιώργος)', type:'barrack', ll:[[35.177567,33.308038],[35.177693,33.308094],[35.177717,33.308014],[35.177591,33.307958]]},
+  {name:'Παράπηγμα Nissen 1', num:25, ll:[[35.17653,33.306991],[35.176325,33.306902],[35.176303,33.30698],[35.176508,33.307068]]},
+  {name:'Παράπηγμα Nissen 2', num:26, ll:[[35.176561,33.307148],[35.176213,33.306997],[35.176188,33.307083],[35.176536,33.307234]]},
+  {name:'Παράπηγμα Nissen 3', num:27, ll:[[35.176125,33.307244],[35.176413,33.307362],[35.176434,33.307285],[35.176146,33.307167]]},
+  {name:'Παράπηγμα Nissen 4', num:19, ll:[[35.17699,33.307136],[35.176807,33.307056],[35.176779,33.30715],[35.176967,33.30723]]},
+  {name:'Παράπηγμα Nissen 5', num:20, ll:[[35.176942,33.30731],[35.176754,33.307239],[35.176728,33.307324],[35.17692,33.3074]]},
+  {name:'Παράπηγμα Nissen 7 (Γιώργος)', num:18, ll:[[35.177021,33.306967],[35.176866,33.306907],[35.17684,33.307002],[35.176991,33.307063]]},
+  {name:'Παράπηγμα Nissen 8 (Γιώργος)', num:21, ll:[[35.176896,33.307477],[35.1767,33.307398],[35.176672,33.307481],[35.176869,33.307568]]},
+  {name:'Κτίριο Α βόρεια των Nissen, τμήμα 1 (Γιώργος)', num:14, type:'barrack', ll:[[35.177165,33.307499],[35.177236,33.30753],[35.177256,33.307464],[35.177185,33.307433]]},
+  {name:'Κτίριο Α βόρεια των Nissen, τμήμα 2 (Γιώργος)', num:14, type:'barrack', ll:[[35.177234,33.30753],[35.177426,33.307615],[35.177462,33.307496],[35.17727,33.307411]]},
+  {name:'Κτίριο Β βόρεια των Nissen (Γιώργος)', num:15, type:'barrack', ll:[[35.177415,33.307689],[35.177101,33.307543],[35.17707,33.307643],[35.177387,33.307782]]},
+  {name:'Κτίριο Γ βόρεια των Nissen, τμήμα 1 (Γιώργος)', num:16, type:'barrack', ll:[[35.177358,33.307845],[35.177311,33.307824],[35.177291,33.307889],[35.177338,33.30791]]},
+  {name:'Κτίριο Γ βόρεια των Nissen, τμήμα 2 (Γιώργος)', num:16, type:'barrack', ll:[[35.177312,33.307825],[35.177107,33.307733],[35.177077,33.307834],[35.177282,33.307927]]},
+  {name:'Κτίριο Δ βόρεια των Nissen (Γιώργος)', num:10, type:'barrack', ll:[[35.177761,33.307849],[35.17755,33.307744],[35.177524,33.307827],[35.177731,33.307935]]},
+  {name:'Κτίριο Ε βόρεια των Nissen (Γιώργος)', num:9, type:'barrack', ll:[[35.177859,33.30777],[35.177594,33.307626],[35.177563,33.307723],[35.177829,33.30786]]},
+  {name:'Κτίριο ΣΤ βόρεια (Γιώργος), τμήμα 1', num:4, type:'barrack', ll:[[35.178376,33.308095],[35.178356,33.308166],[35.17852,33.308237],[35.178541,33.308166]]},
+  {name:'Κτίριο ΣΤ βόρεια (Γιώργος), τμήμα 2', num:4, type:'barrack', ll:[[35.178375,33.308172],[35.178368,33.308198],[35.178513,33.308261],[35.178521,33.308235]]},
+  {name:'Κτίριο ΣΤ βόρεια (Γιώργος), τμήμα 3', num:4, type:'barrack', ll:[[35.178352,33.308189],[35.178331,33.308261],[35.178496,33.308331],[35.178516,33.30826]]},
+  {name:'Κτίριο Ζ βόρεια (Γιώργος)', num:5, type:'barrack', ll:[[35.178481,33.308402],[35.178327,33.308319],[35.178292,33.308417],[35.178453,33.308489]]},
+  {name:'Κτίριο δυτικά (~29×10 m) (Γιώργος, buildings_9)', num:13, type:'barrack', ll:[[35.177485,33.307018],[35.177248,33.306885],[35.177212,33.306981],[35.177447,33.307117]]},
+  {name:'Μικρό κτίριο 1 (Γιώργος, buildings_9)', num:8, type:'barrack', ll:[[35.177941,33.307426],[35.177842,33.307383],[35.177815,33.307462],[35.17792,33.307512]]},
+  {name:'Μικρό κτίριο 2 (Γιώργος, buildings_9)', num:7, type:'barrack', ll:[[35.177966,33.307329],[35.177913,33.307308],[35.177883,33.307378],[35.177939,33.307407]]},
+  {name:'Μικρό κτίριο 3 (Γιώργος, buildings_9)', num:6, type:'barrack', ll:[[35.177987,33.307254],[35.177906,33.307219],[35.177883,33.307274],[35.177969,33.307311]]},
+  {name:'Κτίριο νοτιοδυτικά (~30×10 m) (Γιώργος, buildings_10)', num:17, type:'barrack', ll:[[35.176486,33.306461],[35.176731,33.306594],[35.176769,33.306494],[35.176525,33.306354]]},
+  {name:'Κτίριο κοντά στο Διοικητήριο, δυτικό 1 (~28×12 m) (Γιώργος, buildings_11)', num:31, type:'barrack', ll:[[35.17583,33.307496],[35.175593,33.307397],[35.175554,33.307524],[35.175793,33.307624]]},
+  {name:'Μικρό κτίριο κοντά στο Διοικητήριο (~9×9 m) (Γιώργος, buildings_11)', num:33, type:'barrack', ll:[[35.175432,33.307406],[35.175352,33.307376],[35.175328,33.307471],[35.175396,33.307511]]},
+  {name:'Κτίριο κοντά στο Διοικητήριο, δυτικό 2 (~29×10 m) (Γιώργος, buildings_11)', num:30, type:'barrack', ll:[[35.17583,33.307155],[35.175581,33.307045],[35.17555,33.307158],[35.175799,33.307259]]},
+  {name:'Κτίριο σε σχήμα Γ δίπλα στο Κτίριο 1, τμήμα 1 (Γιώργος, buildings_11)', num:23, type:'barrack', ll:[[35.176262,33.305409],[35.176456,33.305493],[35.176473,33.305436],[35.176279,33.305351]]},
+  {name:'Κτίριο σε σχήμα Γ δίπλα στο Κτίριο 1, τμήμα 2 (Γιώργος, buildings_11)', num:23, type:'barrack', ll:[[35.176454,33.305492],[35.176514,33.305518],[35.176548,33.305401],[35.176489,33.305375]]},
+  {name:'Παράπηγμα Nissen 6', num:28, ll:[[35.176394,33.307442],[35.176101,33.307316],[35.176075,33.307407],[35.176368,33.307533]]},
+  {name:'Κτίριο σε σχήμα Γ, όχι Nissen (Γιώργος), μικρό τμήμα', num:24, type:'barrack', ll:[[35.176359,33.306524],[35.176307,33.306692],[35.176399,33.306738],[35.176451,33.30657]]},
+  {name:'Κτίριο σε σχήμα Γ, όχι Nissen (Γιώργος), κύριο τμήμα', num:24, type:'barrack', ll:[[35.176451,33.30657],[35.176381,33.306799],[35.176524,33.306879],[35.176597,33.306651]]},
+  {name:'2ος Λόχος, κτίριο 1 (Γιώργος)', num:2, type:'barrack', ll:[[35.178022,33.308022],[35.178258,33.308117],[35.178279,33.30804],[35.178043,33.307945]]},
+  {name:'2ος Λόχος, κτίριο 2 (Γιώργος)', num:3, type:'barrack', ll:[[35.178249,33.308147],[35.178024,33.308059],[35.178008,33.30812],[35.178233,33.308208]]},
+  {name:'Μαγειρεία, κύριο τμήμα (Γιώργος)', num:1, type:'barrack', ll:[[35.177955,33.307617],[35.178066,33.307655],[35.178137,33.307341],[35.178026,33.307304]]},
+  {name:'Μαγειρεία, διάδρομος (Γιώργος)', num:1, type:'barrack', ll:[[35.178077,33.307597],[35.178334,33.307683],[35.178344,33.307636],[35.178087,33.30755]]},
+  {name:'Μαγειρεία, πτέρυγα 1 (Γιώργος)', num:1, type:'barrack', ll:[[35.178163,33.307705],[35.178207,33.30772],[35.178224,33.307642],[35.178181,33.307627]]},
+  {name:'Μαγειρεία, πτέρυγα 2 (Γιώργος)', num:1, type:'barrack', ll:[[35.178271,33.307749],[35.178308,33.307762],[35.178328,33.307676],[35.17829,33.307664]]},
+  {name:'Μακρόστενο κτίριο με σειρά δωματίων (σήμερα ερείπιο)', num:22, type:'rooms', ll:[[35.176672,33.30779],[35.176582,33.307747],[35.176417,33.308361],[35.176498,33.308385]]},
+  {name:'Ισόγειο κτίριο (χρήση άγνωστη), τμήμα 1 (Γιώργος)', num:11, type:'barrack', ll:[[35.177472,33.307995],[35.177569,33.308039],[35.177601,33.307934],[35.177503,33.30789]]},
+  {name:'Ισόγειο κτίριο (χρήση άγνωστη), τμήμα 2 (Γιώργος)', num:11, type:'barrack', ll:[[35.177567,33.308038],[35.177693,33.308094],[35.177717,33.308014],[35.177591,33.307958]]},
   {name:'Γήπεδο ποδοσφαίρου (θέση από Γιώργο)', type:'pitch', ll:[[35.177541,33.309005],[35.177326,33.309812],[35.178238,33.310204],[35.178436,33.309455]]},
-  {name:'Μικρό κτίριο ~20×9 m (χρήση άγνωστη)', type:'barrack', ll:[[35.177974,33.308836],[35.177798,33.308761],[35.177774,33.308854],[35.177956,33.308924]]},
-  {name:'Διοικητήριο (θέση από Γιώργο)', type:'hq', ll:[[35.175653,33.308192],[35.175533,33.308723],[35.175763,33.308787],[35.175864,33.308267]]}
+  {name:'Μικρό κτίριο ~20×9 m (χρήση άγνωστη)', num:12, type:'barrack', ll:[[35.177974,33.308836],[35.177798,33.308761],[35.177774,33.308854],[35.177956,33.308924]]},
+  {name:'Διοικητήριο (θέση από Γιώργο)', num:32, type:'hq', ll:[[35.175653,33.308192],[35.175533,33.308723],[35.175763,33.308787],[35.175864,33.308267]]}
 ];
 // κυματοειδής λαμαρίνα: αυλάκια γύρω από το τόξο, ραφές φύλλων, λεκέδες σκουριάς (1 πλακίδιο = 4 m)
 const QTEX=(()=>{const mk=f=>canvasTex(256,256,f);let s=3;const r=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -1348,7 +1373,7 @@ try{
   const [h,img]=await Promise.all([loadDEM(),loadImage(IMAGERY.url)]);
   heights=h; base=DEM.min-5;
   const G=composeGround(img); const tex=new THREE.Texture(G.sat); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate=true;
-  buildTerrain(tex); mats.nat=naturalMaterial(G.mask); terrain.material=mats.nat; makeMarkers(); makeModels(); buildFences(); buildHelipads(); buildBuildings(); buildQuonsets(); makeVegetation(); makeFenceBelt(); buildAttack(); placeSites(); setSun(+sunIn.value);
+  buildTerrain(tex); mats.nat=naturalMaterial(G.mask); terrain.material=mats.nat; makeMarkers(); makeModels(); buildFences(); buildHelipads(); buildBuildings(); buildQuonsets(); makeBuildingNumbers(); makeVegetation(); makeFenceBelt(); buildAttack(); placeSites(); setSun(+sunIn.value);
   const v=VIEWS[0].f(); camera.position.set(...v.c); camera.lookAt(...v.t); syncLook();
   loadEl.style.opacity=0; setTimeout(()=>loadEl.remove(),700);
   
