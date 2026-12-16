@@ -57,11 +57,13 @@ kbd{font:12px "IBM Plex Sans",sans-serif;border:1px solid var(--line);border-rad
 .tnote,#touch{display:none}
 body.touch .tnote,body.touch #touch{display:block}
 body.touch .knote{display:none}
-#joy{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(14,18,20,.38);border:1px solid rgba(255,255,255,.28);touch-action:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-#joy:before{content:'';position:absolute;inset:38%;border-radius:50%;border:1px dashed rgba(255,255,255,.25)}
-#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 2px 8px rgba(0,0,0,.45);pointer-events:none}
-#vbtns{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-#vbtns button{width:54px;height:54px;min-height:0;border-radius:50%;padding:0;font-size:18px;background:rgba(14,18,20,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);touch-action:none;-webkit-user-select:none;user-select:none}
+.stick{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(14,18,20,.38);border:1px solid rgba(255,255,255,.28);touch-action:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#joy{left:calc(18px + env(safe-area-inset-left))}#joy2{right:calc(18px + env(safe-area-inset-right))}
+.stick:before{content:'';position:absolute;inset:38%;border-radius:50%;border:1px dashed rgba(255,255,255,.25)}
+#joy2:before{border-style:solid;inset:44%}
+.stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 2px 8px rgba(0,0,0,.45);pointer-events:none}
+#vbtns{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#vbtns button{width:44px;height:44px;min-height:0;border-radius:50%;padding:0;font-size:18px;background:rgba(14,18,20,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);touch-action:none;-webkit-user-select:none;user-select:none}
 #vbtns button.on{background:var(--acc);border-color:var(--acc)}
 #vbtns #bspd{font-size:14px}
 body.touch #ui{z-index:5;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:min(360px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:10px 12px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -71,9 +73,9 @@ body.touch h1{font-size:18px}
 body.touch #ui.min h1{font-size:16px;margin:4px 0 0}
 body.touch #ui button{min-height:44px}
 body.touch #mintog{min-height:40px!important;min-width:44px;font-size:18px}
-body.touch #read{left:50%;right:auto;transform:translateX(-50%);bottom:calc(158px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);font-size:11.5px;padding:5px 9px;text-align:center}
+body.touch #read{left:calc(10px + env(safe-area-inset-left));right:auto;top:calc(76px + env(safe-area-inset-top));bottom:auto;max-width:calc(100vw - 20px);font-size:11.5px;padding:5px 9px}
 body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
-@media (orientation:landscape) and (max-height:500px){body.touch #ui{width:min(340px,calc(100vw - 40px))}body.touch #read{bottom:calc(10px + env(safe-area-inset-bottom))}#joy{width:108px;height:108px}#vbtns{gap:6px}#vbtns button{width:46px;height:46px}}
+@media (orientation:landscape) and (max-height:500px){body.touch #ui{width:min(340px,calc(100vw - 40px))}.stick{width:108px;height:108px}#vbtns{bottom:calc(136px + env(safe-area-inset-bottom));gap:6px}#vbtns button{width:40px;height:40px}}
 </style>
 </head>
 <body>
@@ -108,7 +110,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
       <p class="note">Η «Ελαφριά» είναι για κινητά και αδύναμους υπολογιστές: χωρίς ambient occlusion, μικρότερος χάρτης σκιών.</p>
     </div>
     <div class="sec"><h2>Πλοήγηση</h2>
-      <p class="note tnote">Με το δάχτυλο: ο μοχλός κάτω αριστερά σε κινεί, σύρε οπουδήποτε αλλού για να κοιτάξεις γύρω, τσίμπημα με δύο δάχτυλα για μπροστά/πίσω, <b>▲ ▼</b> για άνοδο/κάθοδο, <b>×1</b> για ταχύτητα. Άγγιξε το έδαφος για συντεταγμένες.</p>
+      <p class="note tnote">Με το δάχτυλο: ο αριστερός μοχλός σε κινεί, ο δεξιός γυρίζει το κεφάλι (ή σύρε οπουδήποτε στη σκηνή), τσίμπημα με δύο δάχτυλα για μπροστά/πίσω, <b>▲ ▼</b> για άνοδο/κάθοδο, <b>×1</b> για ταχύτητα. Άγγιξε το έδαφος για συντεταγμένες.</p>
       <p class="note knote">Πτήση όπως στο Minecraft: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> κίνηση, <kbd>Space</kbd> άνοδος, <kbd>Shift</kbd> κάθοδος, διπλό <kbd>W</kbd> τρέξιμο (×3), <kbd>C</kbd> αργά, ροδέλα για ταχύτητα. Κλικ στη σκηνή για να κοιτάζεις με το ποντίκι, <kbd>Esc</kbd> για να βγεις.</p>
     </div>
     <div class="sec"><h2>Πηγές</h2>
@@ -121,7 +123,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 <div id="cross"></div><div id="spd"></div>
 <div id="read">Δείξε το έδαφος για συντεταγμένες</div>
 <div id="load">Φόρτωση εδάφους…</div>
-<div id="touch"><div id="joy" role="application" aria-label="Μοχλός κίνησης"><i></i></div>
+<div id="touch"><div id="joy" class="stick" role="application" aria-label="Μοχλός κίνησης"><i></i></div><div id="joy2" class="stick" role="application" aria-label="Μοχλός ματιάς"><i></i></div>
   <div id="vbtns"><button id="bup" aria-label="Άνοδος">▲</button><button id="bdn" aria-label="Κάθοδος">▼</button><button id="bspd" aria-label="Ταχύτητα">×1</button></div></div>
 
 <script type="importmap">
@@ -510,7 +512,7 @@ function goView(v){
 // ---------- Πτήση (πάντα ενεργή, χειρισμός τύπου Minecraft creative) ----------
 // W/A/S/D οριζόντια κίνηση, Space άνοδος, Shift κάθοδος, διπλό W τρέξιμο, ποντίκι για ματιά (κλικ για κλείδωμα, Esc για αποδέσμευση)
 const flying=true; controls.enabled=false;
-const keys={}, joy={x:0,y:0}; let yaw=0,pitch=0, sprint=false, lastW=0, speedMul=1;
+const keys={}, joy={x:0,y:0}, lookStick={x:0,y:0}; let yaw=0,pitch=0, sprint=false, lastW=0, speedMul=1;
 canvas.addEventListener('wheel',e=>{e.preventDefault();speedMul=Math.max(0.25,Math.min(8,speedMul*(e.deltaY<0?1.25:0.8)));const el=document.getElementById('spd');el.textContent='Ταχύτητα ×'+speedMul.toFixed(2);el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,1200);},{passive:false}); const vel=new THREE.Vector3();
 function syncLook(){const d=new THREE.Vector3();camera.getWorldDirection(d);yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(Math.max(-1,Math.min(1,d.y)));}
 const typing=e=>e.target&&(e.target.tagName==='INPUT'&&e.target.type!=='range');
@@ -531,6 +533,7 @@ canvas.addEventListener('pointermove',e=>{let dx=0,dy=0;
   if(tween)return; yaw+=dx*0.0025; pitch=Math.max(-1.55,Math.min(1.55,pitch-dy*0.0025));});
 function flyStep(dt){
   const agl=Math.max(0,camera.position.y-yOf(sampleH(camera.position.x,camera.position.z)));
+  if(lookStick.x||lookStick.y){yaw+=lookStick.x*2.0*dt; pitch=Math.max(-1.55,Math.min(1.55,pitch-lookStick.y*1.4*dt));}
   const sp=35*(1+agl/40)*(sprint?3:1)*(keys.KeyC?0.25:1)*speedMul;  // m/s· πιο γρήγορα όσο πιο ψηλά
   const f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)), r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
   const want=new THREE.Vector3();
@@ -587,14 +590,15 @@ document.getElementById('qual').addEventListener('click',e=>{const b=e.target.cl
 setQuality(LOWQ);
 
 // ---------- Χειρισμός αφής: μοχλός κίνησης, σύρσιμο για ματιά, τσίμπημα για μπρος/πίσω ----------
-const joyEl=document.getElementById('joy'), joyKnob=joyEl.querySelector('i');
-let joyId=null;
-function joyAt(e){const r=joyEl.getBoundingClientRect(), R=r.width/2; let dx=(e.clientX-r.left-R)/R, dy=(e.clientY-r.top-R)/R; const l=Math.hypot(dx,dy); if(l>1){dx/=l;dy/=l;}
-  joyKnob.style.transform=`translate(${dx*R*0.62}px,${dy*R*0.62}px)`; const m=Math.min(1,l); const k=m<0.12?0:((m-0.12)/0.88)**1.4/(m||1); joy.x=dx*k*(l>1?1:l); joy.y=dy*k*(l>1?1:l);}
-joyEl.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);tween=null;joyAt(e);});
-joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyAt(e);});
-const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joy.x=joy.y=0;joyKnob.style.transform='';};
-joyEl.addEventListener('pointerup',joyEnd); joyEl.addEventListener('pointercancel',joyEnd);
+// δύο μοχλοί: αριστερά κίνηση (joy), δεξιά ματιά (lookStick)
+function makeStick(el,out){const knob=el.querySelector('i'); let id=null;
+  const at=e=>{const r=el.getBoundingClientRect(), R=r.width/2; let dx=(e.clientX-r.left-R)/R, dy=(e.clientY-r.top-R)/R; const l=Math.hypot(dx,dy); if(l>1){dx/=l;dy/=l;}
+    knob.style.transform=`translate(${dx*R*0.62}px,${dy*R*0.62}px)`; const m=Math.min(1,l), k=m<0.12?0:((m-0.12)/0.88)**1.4/(m||1); out.x=dx*k*m; out.y=dy*k*m;};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;el.setPointerCapture(e.pointerId);tween=null;at(e);});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e);});
+  const end=e=>{if(e.pointerId!==id)return;id=null;out.x=out.y=0;knob.style.transform='';};
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);}
+makeStick(document.getElementById('joy'),joy); makeStick(document.getElementById('joy2'),lookStick);
 function holdBtn(id,code){const b=document.getElementById(id);
   const on=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[code]=true;b.classList.add('on');tween=null;}, off=()=>{keys[code]=false;b.classList.remove('on');};
   b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off); b.addEventListener('pointercancel',off); b.addEventListener('lostpointercapture',off); b.addEventListener('contextmenu',e=>e.preventDefault());}
