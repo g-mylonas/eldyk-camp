@@ -183,6 +183,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------- Ρυθμίσεις δεδομένων: για αλλαγή DEM (π.χ. FABDEM) αλλάζει μόνο αυτό ----------
 const DEM = {
@@ -262,7 +263,7 @@ const SUN_DIR=new THREE.Vector3(0,1,0);
 const pmrem=new THREE.PMREMGenerator(renderer), envScene=new THREE.Scene(), envSky=new Sky(); envSky.scale.setScalar(1000); envSky.material.uniforms=sky.material.uniforms; envScene.add(envSky);
 let envRT=null;
 function updateEnv(){const rt=pmrem.fromScene(envScene,0,0.1,5000); if(envRT)envRT.dispose(); envRT=rt; scene.environment=rt.texture;
-  scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{if('envMapIntensity' in x)x.envMapIntensity=0.28;});});}
+  scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{if('envMapIntensity' in x)x.envMapIntensity=x.userData.env||0.28;});});}
 const _sd=new THREE.Vector3();
 function updateShadow(){
   let gy=0; try{gy=yOf(sampleH(camera.position.x,camera.position.z));}catch(e){}
@@ -275,6 +276,7 @@ function updateShadow(){
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4}));
 composer.addPass(new RenderPass(scene,camera));
 const gtao=new GTAOPass(scene,camera,1,1); gtao.updateGtaoMaterial({radius:2.2,distanceExponent:1.6,thickness:1.5,scale:1.0,samples:16,distanceFallOff:1.0}); gtao.blendIntensity=0.85; composer.addPass(gtao);
+{const ov=gtao.overrideVisibility.bind(gtao);gtao.overrideVisibility=function(){ov();this.scene.traverse(o=>{if(o.userData.noAO)o.visible=false;});};}
 composer.addPass(new OutputPass());
 composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -374,6 +376,112 @@ const M={
   skirt:new THREE.MeshStandardMaterial({color:0x7a6a50,roughness:1,side:THREE.DoubleSide}),
   gravel:new THREE.MeshStandardMaterial({color:0xcfc6b3,roughness:1})
 };
+// ---------- Φύλλωμα: κάρτες φύλλων με διαφάνεια γύρω από λοβούς (αντί για πολυγωνικές σφαίρες) ----------
+const LEAF=(()=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');let s=3;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const leaf=(x,y,l,w,a,v)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle=`rgb(${v*0.86|0},${v|0},${v*0.62|0})`;g.beginPath();g.ellipse(0,0,l,w,0,0,6.283);g.fill();
+    g.fillStyle=`rgba(255,255,230,${0.18*r()})`;g.beginPath();g.ellipse(-l*0.2,-w*0.3,l*0.6,w*0.35,0,0,6.283);g.fill();g.restore();};
+  // 2×2 κελιά με συστάδες φύλλων (u 0–0.8), δεξιά λωρίδα αδιαφανής για τον πυρήνα
+  for(let cy=0;cy<2;cy++)for(let cx=0;cx<2;cx++){const ox=cx*204.8+102.4,oy=cy*256+128;
+    for(let i=0;i<260;i++){const a=r()*6.283,d=Math.pow(r(),0.7)*92;const x=ox+Math.cos(a)*d*0.95,y=oy+Math.sin(a)*d*1.15;
+      leaf(x,y,5+r()*5,2.2+r()*2,r()*6.283,150+r()*105);}
+    g.strokeStyle='rgba(70,55,40,.8)';g.lineWidth=1.4;for(let i=0;i<5;i++){g.beginPath();g.moveTo(ox,oy+40);g.lineTo(ox+(r()-0.5)*120,oy+(r()-0.5)*150);g.stroke();}}
+  g.fillStyle='rgb(120,138,92)';g.fillRect(420,0,92,512);
+  for(let i=0;i<900;i++)leaf(420+r()*92,r()*512,4+r()*5,2+r()*2,r()*6.283,110+r()*100);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;})();
+const FOLFIX=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',`
+    { vec2 tu=vMapUv*512.0; float lod=max(0.0,0.5*log2(max(dot(dFdx(tu),dFdx(tu)),dot(dFdy(tu),dFdy(tu))))); diffuseColor.a*=1.0+lod*0.38; }
+    #include <alphatest_fragment>`);};
+const FOLMAT=()=>{const m=new THREE.MeshStandardMaterial({map:LEAF,alphaTest:0.45,side:THREE.DoubleSide,vertexColors:true,roughness:0.82,metalness:0});
+  m.onBeforeCompile=FOLFIX; return m;};
+const FOLDEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:LEAF,alphaTest:0.45,side:THREE.DoubleSide}); FOLDEPTH.onBeforeCompile=FOLFIX;
+// kind: 'round' (χαρουπιά/ελιά), 'pine', 'cyp' (κυπαρίσσι), 'shrub'
+function foliageGeo(kind,seed){
+  let s=seed; const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const P=[],N=[],U=[],C=[]; const lobes=[];
+  if(kind==='cyp'){for(let i=0;i<16;i++){const y=-1.45+i*0.19,t=1-(i/16);lobes.push([(r()-0.5)*0.08,y,(r()-0.5)*0.08,0.12+0.3*Math.sqrt(t)*(0.9+r()*0.2)]);}}
+  else if(kind==='shrub'){const n=3+Math.floor(r()*2);for(let i=0;i<n;i++)lobes.push([(r()-0.5)*0.7,0.35+r()*0.3,(r()-0.5)*0.7,0.38+r()*0.2]);}
+  else {const n=kind==='pine'?6:7;for(let i=0;i<n;i++){const a=r()*6.283,d=Math.sqrt(r())*0.5;lobes.push([Math.cos(a)*d,(r()-0.45)*0.55,Math.sin(a)*d,0.45+r()*0.25]);}}
+  let y0=1e9,y1=-1e9; for(const [x,y,z,rad] of lobes){y0=Math.min(y0,y-rad);y1=Math.max(y1,y+rad);}
+  const shade=(y,out)=>0.42+0.62*Math.min(1,Math.max(0,(y-y0)/(y1-y0)))*(0.65+0.35*out);
+  // πυρήνας: σκούρες σφαίρες στο εσωτερικό (για να μη φαίνεται ο ουρανός μέσα από την κόμη)
+  for(const [cx,cy,cz,rad] of lobes){const g=new THREE.IcosahedronGeometry(rad*0.62,1).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal;
+    for(let i=0;i<p.count;i++){P.push(p.getX(i)+cx,p.getY(i)+cy,p.getZ(i)+cz);N.push(n.getX(i),n.getY(i),n.getZ(i));U.push(0.84+0.14*r(),r());const k=shade(p.getY(i)+cy,0)*0.8;C.push(k,k,k);}g.dispose();}
+  // κάρτες φύλλων στην επιφάνεια κάθε λοβού, με «λυγισμένα» κανονικά διανύσματα για μαλακή σκίαση
+  const cards=kind==='shrub'?26:kind==='cyp'?110:120, up=new THREE.Vector3(0,1,0);
+  const d=new THREE.Vector3(),t1=new THREE.Vector3(),t2=new THREE.Vector3(),p=new THREE.Vector3(),nb=new THREE.Vector3();
+  for(let i=0;i<cards;i++){const [cx,cy,cz,rad]=lobes[Math.floor(r()*lobes.length)];
+    d.set(r()*2-1,r()*2-1+(kind==='shrub'?0.4:0.15),r()*2-1).normalize();
+    p.set(cx,cy,cz).addScaledVector(d,rad*(0.45+Math.sqrt(r())*0.6));
+    t1.crossVectors(d,Math.abs(d.y)>0.9?new THREE.Vector3(1,0,0):up).normalize(); t2.crossVectors(d,t1).normalize();
+    const roll=r()*6.283,c=Math.cos(roll),sn=Math.sin(roll),a=t1.clone().multiplyScalar(c).addScaledVector(t2,sn),b=t1.clone().multiplyScalar(-sn).addScaledVector(t2,c);
+    const sz=(kind==='cyp'?0.55:kind==='shrub'?0.7:0.8)*rad*(1.6+r()*0.8), sy=kind==='cyp'?1.4:1;
+    nb.set(p.x,(p.y-(y0+y1)/2)*0.6+0.35,p.z).normalize().add(d).normalize();
+    const out=Math.max(0,d.x*p.x+d.z*p.z+d.y*0.5)>0?1:0.6;
+    const cu=Math.floor(r()*2)*0.4,cv=Math.floor(r()*2)*0.5;
+    const q=[[-1,-1,cu,cv],[1,-1,cu+0.4,cv],[1,1,cu+0.4,cv+0.5],[-1,-1,cu,cv],[1,1,cu+0.4,cv+0.5],[-1,1,cu,cv+0.5]];
+    for(const [qa,qb,u,v] of q){const x=p.x+a.x*qa*sz/2+b.x*qb*sz*sy/2,y=p.y+a.y*qa*sz/2+b.y*qb*sz*sy/2,z=p.z+a.z*qa*sz/2+b.z*qb*sz*sy/2;
+      P.push(x,y,z);N.push(nb.x,nb.y,nb.z);U.push(u,v);const k=shade(y,out);C.push(k,k*1.02,k*0.95);}}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  geo.computeBoundingSphere(); return geo;}
+function folMesh(geo,count){const m=new THREE.InstancedMesh(geo,FOLMAT(),count);m.customDepthMaterial=FOLDEPTH;m.castShadow=true;m.receiveShadow=true;m.userData.noAO=true;return m;}
+const BARK=new THREE.MeshStandardMaterial({map:TEX.bark,color:0x8a7a68,roughness:1});
+function trunkGeo(){const g=new THREE.CylinderGeometry(0.12,0.3,1,8,3);g.translate(0,0.5,0);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)+Math.sin(y*5.3)*0.05);p.setZ(i,p.getZ(i)+Math.cos(y*4.1)*0.05);}g.computeVertexNormals();
+  // δύο κύρια κλαδιά προς την κόμη
+  const parts=[g.toNonIndexed()];for(const [ax,az] of [[0.5,0.2],[-0.35,-0.45]]){const b=new THREE.CylinderGeometry(0.05,0.1,0.5,6).toNonIndexed();b.translate(0,0.25,0);b.rotateZ(-ax);b.rotateX(az);b.translate(0,0.7,0);parts.push(b);}
+  return mergeGeometries(parts);}
+// ---------- Υφές και υλικά για τα ισόγεια (σοβάς με φθορά, σοβατεπί, πίσσα, κουφώματα) ----------
+const TEX2=(()=>{let s=91;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const wall=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#efeadf';g.fillRect(0,0,w,h);
+    for(let i=0;i<90;i++){const x=r()*w,y=r()*h,R=20+r()*90,gr=g.createRadialGradient(x,y,0,x,y,R),v=r()<0.5;gr.addColorStop(0,v?`rgba(150,135,110,${.03+r()*.04})`:`rgba(255,252,240,${.1+r()*.1})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-R,y-R,2*R,2*R);}
+    for(let i=0;i<14000;i++){const v=r()<0.5?90:255;g.fillStyle=`rgba(${v},${v-5},${v-20},${r()*0.07})`;g.fillRect(r()*w,r()*h,1+r()*2,1+r()*2);}
+    // βρωμιά από τη βάση (το κάτω μέρος της υφής είναι η βάση του τοίχου)
+    let gr=g.createLinearGradient(0,h,0,h*0.78);gr.addColorStop(0,'rgba(125,102,72,.45)');gr.addColorStop(0.45,'rgba(140,118,88,.15)');gr.addColorStop(1,'rgba(140,118,88,0)');g.fillStyle=gr;g.fillRect(0,h*0.78,w,h*0.22);
+    for(let i=0;i<900;i++){g.fillStyle=`rgba(110,88,60,${r()*0.25})`;g.fillRect(r()*w,h-Math.pow(r(),2)*h*0.16,1+r()*2,1+r()*2);}
+    // τρεξίματα νερού από την ταράτσα (η κορυφή του τοίχου είναι περίπου στο 17% από πάνω)
+    for(let i=0;i<22;i++){const x=r()*w,y=h*0.17,l=h*(0.05+r()*0.25),ww=2+r()*6;gr=g.createLinearGradient(0,y,0,y+l);gr.addColorStop(0,`rgba(110,98,80,${.06+r()*.09})`);gr.addColorStop(1,'rgba(95,85,70,0)');g.fillStyle=gr;g.fillRect(x,y,ww,l);}
+    g.strokeStyle='rgba(90,80,65,.25)';g.lineWidth=1;for(let i=0;i<9;i++){let x=r()*w,y=h*0.2+r()*h*0.5;g.beginPath();g.moveTo(x,y);for(let k=0;k<6;k++){x+=(r()-0.5)*14;y+=4+r()*9;g.lineTo(x,y);}g.stroke();}});
+  const plinth=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#7d776c';g.fillRect(0,0,w,h);
+    for(let i=0;i<5000;i++){const v=80+r()*90;g.fillStyle=`rgba(${v},${v-3},${v-10},${r()*0.25})`;g.fillRect(r()*w,r()*h,1+r()*3,1+r()*3);}
+    for(let i=0;i<40;i++){g.fillStyle=`rgba(200,195,180,${.2+r()*.3})`;g.beginPath();g.ellipse(r()*w,r()*h,2+r()*7,1+r()*4,r()*3,0,6.3);g.fill();}});
+  const tar=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#4a4743';g.fillRect(0,0,w,h);
+    for(let i=0;i<60;i++){const x=r()*w,y=r()*h,R=10+r()*45,gr=g.createRadialGradient(x,y,0,x,y,R);{const k=r()<.5?0.3:1.15;gr.addColorStop(0,`rgba(${74*k|0},${71*k|0},${66*k|0},${.2+r()*.3})`);}gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-R,y-R,2*R,2*R);}
+    for(let i=0;i<6000;i++){const v=40+r()*90;g.fillStyle=`rgba(${v},${v},${v-5},.25)`;g.fillRect(r()*w,r()*h,1,1);}
+    g.strokeStyle='rgba(25,24,22,.5)';g.lineWidth=2;for(let y=0;y<h;y+=64){g.beginPath();g.moveTo(0,y+r()*4);g.lineTo(w,y+r()*4);g.stroke();}},[1,1]);
+  const shutter=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#3f5a3c';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=8){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,y+6,w,2);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(0,y,w,2);}
+    for(let i=0;i<500;i++){g.fillStyle=`rgba(${150+r()*60},${140+r()*50},${110},${r()*.3})`;g.fillRect(r()*w,r()*h,1+r()*3,1);}});
+  const door=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#4b3a2a';g.fillRect(0,0,w,h);for(const [x,y,ww,hh] of [[14,16,100,100],[14,140,100,100]]){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x,y,ww,hh);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x+4,y+4,ww-8,hh-8);}
+    for(let i=0;i<300;i++){g.fillStyle=`rgba(${120+r()*60},${100+r()*40},70,${r()*.25})`;g.fillRect(r()*w,r()*h,1,2+r()*6);}g.fillStyle='#b8a46a';g.fillRect(100,128,8,8);});
+  for(const t of[shutter,door]){t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;}
+  return {wall,plinth,tar,shutter,door};})();
+Object.assign(M,{
+  bwall:new THREE.MeshStandardMaterial({map:TEX2.wall,bumpMap:TEX2.wall,bumpScale:0.25,roughness:.93}),
+  plinth:new THREE.MeshStandardMaterial({map:TEX2.plinth,roughness:.95}),
+  tar:new THREE.MeshStandardMaterial({map:TEX2.tar,roughness:.88}),
+  coping:new THREE.MeshStandardMaterial({map:TEX.concrete,color:0xd8d2c4,roughness:.9}),
+  frame:new THREE.MeshStandardMaterial({color:0xe9e6dc,roughness:.55}),
+  glass:new THREE.MeshStandardMaterial({color:0x26323a,roughness:.08,metalness:.85}),
+  shutter:new THREE.MeshStandardMaterial({map:TEX2.shutter,roughness:.75}),
+  door:new THREE.MeshStandardMaterial({map:TEX2.door,roughness:.7}),
+  pipe:new THREE.MeshStandardMaterial({color:0x8a8780,roughness:.6,metalness:.3}),
+  lamp:new THREE.MeshStandardMaterial({color:0xfff1c8,emissive:0xffd98a,emissiveIntensity:0.4,roughness:.3})});
+M.glass.userData.env=1.2;
+// ενοποίηση όλων των τμημάτων ενός κτιρίου σε λίγα πλέγματα (ένα ανά υλικό) για ταχύτητα
+function mergeGroup(root){
+  root.updateMatrixWorld(true); const inv=root.matrixWorld.clone().invert(), buckets=new Map(), mtx=new THREE.Matrix4();
+  root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;
+    const key=o.material.uuid+(o.castShadow?'c':'n');
+    let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+    for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);
+    if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
+    if(!g.attributes.normal)g.computeVertexNormals();
+    g.applyMatrix4(mtx.multiplyMatrices(inv,o.matrixWorld)); g.morphAttributes={};
+    if(!buckets.has(key))buckets.set(key,{mat:o.material,cs:o.castShadow,list:[]}); buckets.get(key).list.push(g);});
+  const out=new THREE.Group();
+  for(const {mat,cs,list} of buckets.values()){const geo=mergeGeometries(list,false); if(!geo)continue; const m=new THREE.Mesh(geo,mat);m.castShadow=cs;m.receiveShadow=true;out.add(m);list.forEach(x=>x.dispose());}
+  return out;}
 function mesh(geo,mat,x=0,y=0,z=0,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m;}
 function box(w,h,d,mat,x,y,z,p){const g=new THREE.BoxGeometry(w,h,d);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.max(w,d)/4,uv.getY(i)*h/4);return mesh(g,mat,x,y+h/2,z,p);}
 function archGeo(w,h,depth=.25){const s=new THREE.Shape(),r=w/2;s.moveTo(-r,0);s.lineTo(-r,h-r);s.absarc(0,h-r,r,Math.PI,0,true);s.lineTo(r,0);s.lineTo(-r,0);return new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false});}
@@ -428,7 +536,7 @@ function buildGate(){
   const g=new THREE.Group();
   const span=7.2, ph=4.6;
   for(const s of[-1,1]){
-    box(0.6,ph,0.6,M.conc,s*span/2,0,0,g);
+    box(0.6,ph,0.6,M.bwall,s*span/2,0,0,g); box(0.7,0.5,0.7,M.plinth,s*span/2,-0.2,0,g);
     // εθνόσημο (λευκός σταυρός σε μπλε ασπίδα)
     const sh=new THREE.Group(); sh.position.set(s*span/2,ph-1.4,0.31); g.add(sh);
     mesh(new THREE.PlaneGeometry(.5,.62),M.blue,0,0,0,sh); mesh(new THREE.PlaneGeometry(.09,.5),M.white,0,0,.005,sh); mesh(new THREE.PlaneGeometry(.4,.09),M.white,0,.05,.005,sh);
@@ -442,24 +550,42 @@ function buildGate(){
     leaf.rotation.y=s*1.15;}
   // φυλάκιο αριστερά (από έξω)
   const gh=new THREE.Group(); gh.position.set(-span/2-4.2,0,1.2); g.add(gh);
-  box(3.0,2.6,2.8,M.conc,0,0,0,gh); box(3.5,0.18,3.3,M.conc,0,2.6,0,gh);
-  box(1.0,0.7,0.05,M.dark,0,1.3,1.41,gh); box(0.05,0.7,1.0,M.dark,1.51,1.3,0,gh);
+  box(3.1,0.5,2.9,M.plinth,0,-0.2,0,gh); box(3.0,2.6,2.8,M.bwall,0,0,0,gh); box(3.5,0.18,3.3,M.conc,0,2.6,0,gh); box(3.3,0.05,3.1,M.tar,0,2.78,0,gh);
+  box(1.0,0.7,0.05,M.dark,0,1.3,1.41,gh); box(1.0,0.7,0.02,M.glass,0,1.3,1.44,gh); box(1.2,0.06,0.2,M.coping,0,1.25,1.48,gh);
+  box(0.05,0.7,1.0,M.dark,1.51,1.3,0,gh); box(0.02,0.7,1.0,M.glass,1.54,1.3,0,gh); box(0.2,0.06,1.2,M.coping,1.58,1.25,0,gh);
+  box(0.05,2.2,0.9,M.door,-1.51,0.1,0.4,gh); box(0.12,0.18,0.12,M.lamp,-1.55,2.4,0.4,gh);
   // ασφαλτόδρομος εισόδου
   return g;
 }
 
-const PALM_FAN=(()=>{const g=new THREE.CircleGeometry(2.1,14,-0.6,1.2);g.translate(0.5,0,0);g.rotateX(-Math.PI/2);return g;})();
+const PALM_FAN=(()=>{const g=new THREE.PlaneGeometry(3.4,3.0,8,4);g.translate(1.7,0,0);g.rotateX(-Math.PI/2);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,-0.075*x*x-0.05*z*z+0.15*x);}g.computeVertexNormals();return g;})();
+const PALM=(()=>{let s=13;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const fan=canvasTex(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);
+    for(let i=0;i<46;i++){const a=(-0.62+1.24*i/45)+(r()-0.5)*0.05,L=150+r()*90,v=120+r()*90;
+      g.save();g.translate(8,h/2);g.rotate(a);g.fillStyle=`rgb(${v*0.82|0},${v|0},${v*0.55|0})`;g.beginPath();g.moveTo(20,-2);g.quadraticCurveTo(L*0.5,-6,L,0);g.quadraticCurveTo(L*0.5,6,20,2);g.fill();
+      g.fillStyle='rgba(255,255,220,.18)';g.fillRect(20,-0.6,L*0.8,1.2);g.restore();}
+    g.fillStyle='#8a7b55';g.fillRect(0,h/2-3,30,6);});
+  const bark=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#6d5f4e';g.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=12){g.fillStyle=`rgba(40,32,24,${.4+r()*.2})`;g.fillRect(0,y,w,3);g.fillStyle=`rgba(170,155,130,${.15+r()*.15})`;g.fillRect(0,y+5,w,3);}
+    for(let i=0;i<500;i++){g.fillStyle=`rgba(${60+r()*80},${50+r()*60},40,${r()*.3})`;g.fillRect(r()*w,r()*h,2+r()*5,1);}},[3,3]);
+  const skirt=canvasTex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<140;i++){const x=r()*w,v=110+r()*70;g.strokeStyle=`rgb(${v},${v*0.85|0},${v*0.6|0})`;g.lineWidth=1+r()*3;g.beginPath();g.moveTo(x,0);g.lineTo(x+(r()-0.5)*14,h*(0.7+r()*0.3));g.stroke();}});
+  fan.wrapS=fan.wrapT=THREE.ClampToEdgeWrapping;
+  const fm=new THREE.MeshStandardMaterial({map:fan,alphaTest:0.4,side:THREE.DoubleSide,roughness:.75,color:0xc8d0b0}); fm.onBeforeCompile=FOLFIX;
+  const sm=new THREE.MeshStandardMaterial({map:skirt,alphaTest:0.35,side:THREE.DoubleSide,roughness:1}); sm.onBeforeCompile=FOLFIX;
+  return {fm,sm,bark:new THREE.MeshStandardMaterial({map:bark,roughness:1}),fd:new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:fan,alphaTest:0.4,side:THREE.DoubleSide})};})();
 function buildPalm(h){
   const g=new THREE.Group();
-  const trunk=mesh(new THREE.CylinderGeometry(0.28,0.42,h,10,6),M.bark,0,h/2,0,g);
+  const tgeo=new THREE.CylinderGeometry(0.28,0.42,h,12,8); {const uv=tgeo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*h/6);}
+  const trunk=mesh(tgeo,PALM.bark,0,h/2,0,g);
   // ασβέστωμα βάσης όπως στις φωτογραφίες της εποχής
   mesh(new THREE.CylinderGeometry(0.43,0.45,1.2,10),M.white,0,0.6,0,g);
   // βεντάλιες (Washingtonia)
   for(let k=0;k<26;k++){const pv=new THREE.Group();pv.position.y=h+0.1;pv.rotation.y=k/26*Math.PI*2*3.0+k*0.07;g.add(pv);
-    const f=new THREE.Mesh(PALM_FAN,M.frond);f.castShadow=true;f.position.x=0.3;f.rotation.z=-(-0.55+((k*7)%9)*0.16);pv.add(f);}
+    const f=new THREE.Mesh(PALM_FAN,PALM.fm);f.castShadow=true;f.customDepthMaterial=PALM.fd;f.position.x=0.3;f.rotation.z=-(-0.55+((k*7)%9)*0.16);pv.add(f);}
   // ξερή «φούστα» κάτω από την κορυφή
-  mesh(new THREE.CylinderGeometry(0.42,0.5,1.4,10,1,true),M.skirt,0,h-0.6,0,g);
-  return g;
+  mesh(new THREE.CylinderGeometry(0.45,0.75,2.2,14,1,true),PALM.sm,0,h-0.9,0,g);
+  const m=mergeGroup(g); m.traverse(o=>{if(o.material===PALM.fm){o.customDepthMaterial=PALM.fd;o.userData.noAO=true;}}); return m;
 }
 function buildPalmAlley(len,gap,width){
   const g=new THREE.Group();
@@ -469,7 +595,7 @@ function buildPalmAlley(len,gap,width){
 
 function buildSentry(){
   const g=new THREE.Group();
-  box(2.4,2.5,2.4,M.stone,0,0,0,g);
+  box(2.5,0.5,2.5,M.plinth,0,-0.2,0,g); box(2.4,2.5,2.4,M.bwall,0,0,0,g);
   for(let s=0;s<4;s++){const a=s*Math.PI/2;box(0.9,0.3,0.06,M.dark,Math.sin(a)*1.22,1.6,Math.cos(a)*1.22,g).rotation.y=a;}
   box(2.7,0.15,2.7,M.conc,0,2.5,0,g);
   const roof=mesh(new THREE.ConeGeometry(2.1,1.3,4),M.tile,0,3.3,0,g); roof.rotation.y=Math.PI/4;
@@ -549,6 +675,7 @@ const VIEWS=[
   {name:'Στο έδαφος', f:()=>({t:[cam().x,cy()+2,cam().z],c:[cam().x+30,yOf(sampleH(cam().x+30,cam().z+260))+1.7,cam().z+260]})}
 ];
 let tween=null;
+if(location.search.includes('debug'))window.__dbg={goView,get Q(){return QUONSETS;},get B(){return BUILDINGS;},yOf:(...a)=>yOf(...a),sampleH:(...a)=>sampleH(...a)};
 function goView(v){
   const {t,c}=v.f(); const d=new THREE.Vector3(); camera.getWorldDirection(d); vel.set(0,0,0);
   tween={t0:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1600,fromC:camera.position.clone(),fromT:camera.position.clone().addScaledVector(d,80),toC:new THREE.Vector3(...c),toT:new THREE.Vector3(...t)};
@@ -837,23 +964,44 @@ const BUILDINGS=[
   {name:'Κτίριο 1 (μακρόστενο, χρήση άγνωστη)', type:'barrack', ll:[[35.175852,33.305218],[35.176158,33.305415],[35.176206,33.305307],[35.175899,33.305109]], yard:'south'}
 ];
 function buildBarrack(len,wid,yard){
-  const g=new THREE.Group(), H=3.3;
-  box(wid,0.45,len,M.stone,0,-0.2,0,g);                       // βάση από πέτρα
-  box(wid-0.3,H,len-0.3,M.wall,0,0.25,0,g);                    // τοίχοι
-  box(wid+0.5,0.25,len+0.5,M.conc,0,H+0.25,0,g);               // πλάκα οροφής με προεξοχή
-  for(const sx of[-1,1])box(0.18,0.45,len+0.5,M.conc,sx*(wid/2+0.16),H+0.5,0,g); // στηθαίο
-  for(const sz of[-1,1])box(wid+0.5,0.45,0.18,M.conc,0,H+0.5,sz*(len/2+0.16),g);
+  const g=new THREE.Group(), H=3.3, T=wid/2-0.15;                 // T: εξωτερική επιφάνεια τοίχου (μακριές πλευρές)
+  box(wid+0.1,0.6,len+0.1,M.plinth,0,-0.32,0,g);                   // σοβατεπί/βάση
+  box(wid-0.3,H,len-0.3,M.bwall,0,0.25,0,g);                       // τοίχοι
+  box(wid+0.6,0.22,len+0.6,M.conc,0,H+0.25,0,g);                   // πλάκα οροφής με προεξοχή
+  box(wid-0.1,0.05,len-0.1,M.tar,0,H+0.47,0,g);                    // πισσόχαρτο στην ταράτσα
+  for(const sx of[-1,1]){box(0.2,0.48,len+0.6,M.conc,sx*(wid/2+0.2),H+0.47,0,g);box(0.3,0.07,len+0.7,M.coping,sx*(wid/2+0.2),H+0.95,0,g);} // στηθαίο + κορωνίδα
+  for(const sz of[-1,1]){box(wid+0.6,0.48,0.2,M.conc,0,H+0.47,sz*(len/2+0.2),g);box(wid+0.7,0.07,0.3,M.coping,0,H+0.95,sz*(len/2+0.2),g);}
+  // υδρορροές: σωλήνες στις γωνίες και στόμια στο στηθαίο
+  const pg=new THREE.CylinderGeometry(0.055,0.055,H+0.5,8);
+  for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){mesh(pg,M.pipe,sx*(wid/2+0.02),(H+0.5)/2-0.05,sz*(len/2-0.5),g);
+    const sp=new THREE.CylinderGeometry(0.06,0.06,0.5,8);sp.rotateZ(Math.PI/2);mesh(sp,M.pipe,sx*(wid/2+0.2),H+0.55,sz*(len/2-0.5),g);}
+  const win=(x,z,sx,ww,wh,y0,shut)=>{                               // παράθυρο στη μακριά πλευρά sx
+    const o=x+sx*0.02;
+    box(0.06,wh,ww,M.dark,o,y0,z,g);                                 // άνοιγμα
+    box(0.02,wh-0.12,ww-0.12,M.glass,o+sx*0.03,y0+0.06,z,g);        // τζάμι
+    for(const zz of[-1,1])box(0.07,wh,0.07,M.frame,o+sx*0.05,y0,z+zz*(ww/2-0.035),g);   // κάσα
+    for(const yy of[0,1])box(0.07,0.07,ww,M.frame,o+sx*0.05,y0+yy*(wh-0.07),z,g);
+    box(0.05,wh,0.05,M.frame,o+sx*0.06,y0,z,g); box(0.05,0.05,ww,M.frame,o+sx*0.06,y0+wh*0.62,z,g);  // καΐτια
+    box(0.26,0.07,ww+0.3,M.coping,x+sx*0.12,y0-0.08,z,g);            // ποδιά
+    box(0.12,0.16,ww+0.4,M.conc,x+sx*0.05,y0+wh,z,g);                // πρέκι
+    if(shut)for(const zz of[-1,1]){const p=box(0.05,wh,ww/2,M.shutter,o+sx*(0.05+ww*0.2),y0,z+zz*(ww*0.75+0.05),g);p.rotation.y=-sx*zz*0.45;}};
+  const door=(x,z,sx)=>{const o=x+sx*0.02;
+    box(0.06,2.3,1.2,M.door,o,0.25,z,g);
+    for(const zz of[-1,1])box(0.09,2.4,0.08,M.frame,o+sx*0.04,0.25,z+zz*0.64,g); box(0.09,0.08,1.36,M.frame,o+sx*0.04,2.6,z,g);
+    box(0.9,0.06,1.9,M.conc,x+sx*0.45,2.85,z,g);                     // στέγαστρο
+    box(0.7,0.16,1.6,M.conc,x+sx*0.35,0,z,g); box(0.4,0.16,1.6,M.conc,x+sx*0.5,-0.16,z,g);  // σκαλοπάτια
+    box(0.12,0.18,0.12,M.lamp,o+sx*0.1,3.0,z,g);};
   const n=Math.floor((len-4)/3.6);
   for(let k=0;k<n;k++){const z=-len/2+2+(k+0.5)*(len-4)/n;
-    for(const sx of[-1,1]){
-      const x=sx*(wid/2-0.13);
-      const isDoor=(sx===1&&k===Math.floor(n/2));
-      if(isDoor){box(0.08,2.3,1.2,M.wood,x+sx*0.02,0.25,z,g);box(0.3,0.15,1.6,M.conc,x+sx*0.12,2.6,z,g);}
-      else{box(0.08,1.3,1.4,M.dark,x+sx*0.02,1.2,z,g);box(0.25,0.08,1.6,M.white,x+sx*0.1,1.15,z,g);
-        for(const o of[-0.35,0.35])box(0.1,1.3,0.55,M.wood,x+sx*0.07,1.2,z+o*1.45,g).rotation.y=sx*0.5*Math.sign(o);} // ανοιχτά παντζούρια
-    }}
-  for(const sz of[-1,1])box(1.2,2.3,0.08,M.wood,0,0.25,sz*(len/2-0.13+0.02),g);   // πόρτες στα άκρα
-  if(yard){const yl=5,zz=len/2+yl/2;                            // μικρή περιφραγμένη αυλή (από τη δορυφορική)
+    for(const sx of[-1,1]){const x=sx*T;
+      if(sx===1&&k===Math.floor(n/2))door(x,z,sx);
+      else win(x,z,sx,1.4,1.35,1.05,(k+(sx>0?1:0))%3!==0);}}
+  // πόρτες στα άκρα
+  for(const sz of[-1,1]){const zf=sz*(len/2-0.15);
+    box(1.2,2.3,0.06,M.door,0,0.25,zf+sz*0.02,g);
+    for(const xx of[-1,1])box(0.08,2.4,0.09,M.frame,xx*0.64,0.25,zf+sz*0.05,g); box(1.36,0.08,0.09,M.frame,0,2.6,zf+sz*0.05,g);
+    box(1.9,0.06,0.9,M.conc,0,2.85,zf+sz*0.45,g); box(1.6,0.16,0.7,M.conc,0,0,zf+sz*0.35,g);}
+  if(yard){const yl=5,zz=len/2+yl/2;                                 // μικρή περιφραγμένη αυλή (από τη δορυφορική)
     for(const sx of[-1,1])box(0.25,1.4,yl,M.stone,sx*(wid/2-0.1),0,zz,g);
     const sw=(wid-1.4)/2; for(const sx of[-1,1])box(sw,1.4,0.25,M.stone,sx*(wid/2-sw/2),0,len/2+yl,g);}
   return g;
@@ -868,7 +1016,7 @@ function buildBuildings(){
     let dx=B[0]-A[0], dz=B[1]-A[1]; if(dz>0){dx=-dx;dz=-dz;}
     const rot=Math.atan2(-dx,-dz);
     flattenUnder(pts,7);
-    b.g=buildBarrack(len,wid,b.yard==='south'); b.g.rotation.y=rot; scene.add(b.g);
+    b.g=mergeGroup(buildBarrack(len,wid,b.yard==='south')); b.g.rotation.y=rot; scene.add(b.g);
     b.x=cx; b.z=cz; b.len=len; b.rot=rot;
   }
   applyExag();
@@ -933,7 +1081,7 @@ const QTEX=(()=>{const mk=f=>canvasTex(256,256,f);let s=3;const r=()=>(s=(s*1680
   bump.colorSpace=THREE.NoColorSpace; return {col,bump};})();
 const QM={
   shell:new THREE.MeshStandardMaterial({map:QTEX.col,bumpMap:QTEX.bump,bumpScale:0.6,roughness:.62,metalness:.45,side:THREE.DoubleSide}),
-  end:M.wall.clone()
+  end:M.bwall.clone()
 };
 QM.end.side=THREE.DoubleSide;
 function buildQuonset(len,wid){
@@ -949,11 +1097,12 @@ function buildQuonset(len,wid){
   for(const sz of[-1,1]){const e=mesh(eg,QM.end,0,0.1,sz*(len/2-0.05),g); if(sz<0)e.rotation.y=Math.PI;
     const z=sz*(len/2+0.02), dw=Math.min(1.8,wid*0.16);
     box(dw,2.3,0.12,M.wood,0,0.1,z,g); box(dw+0.4,0.12,0.5,M.conc,0,2.45,sz*(len/2+0.2),g); box(dw+0.6,0.15,1.2,M.conc,0,-0.05,sz*(len/2+0.6),g);
-    for(const sx of[-1,1]){const x=sx*r*0.5,wy=Math.min(1.5,hy*0.45);box(0.9,0.8,0.1,M.dark,x,wy,z,g);box(1.05,0.08,0.18,M.white,x,wy-0.04,z,g);}}
+    for(const sx of[-1,1]){const x=sx*r*0.5,wy=Math.min(1.5,hy*0.45);box(1.02,0.92,0.1,M.frame,x,wy-0.06,z,g);box(0.9,0.8,0.14,M.glass,x,wy,z,g);box(0.04,0.8,0.16,M.frame,x,wy,z,g);box(1.15,0.08,0.24,M.coping,x,wy-0.1,z,g);}}
   // σειρά από μικρούς φεγγίτες στις πλευρές
   const n=Math.floor(len/6);
   for(const sx of[-1,1])for(let k=0;k<n;k++){const zz=-len/2+(k+0.5)*len/n,a=0.42,x=sx*r*Math.cos(a)*1.01,y=0.1+hy*Math.sin(a)*1.01;
-    const w=box(0.06,0.7,1.1,M.dark,x,y-0.35,zz,g); w.rotation.z=sx*(Math.PI/2-Math.atan2(hy*Math.cos(a),r*Math.sin(a)));}
+    const rz=sx*(Math.PI/2-Math.atan2(hy*Math.cos(a),r*Math.sin(a)));
+    box(0.05,0.82,1.22,M.frame,x,y-0.41,zz,g).rotation.z=rz; box(0.08,0.7,1.1,M.glass,x,y-0.35,zz,g).rotation.z=rz;}
   return g;
 }
 // μακρόστενο πέτρινο κτίριο με σειρά δωματίων (σήμερα ερείπιο χωρίς στέγη· εδώ όπως θα ήταν το 1974)
@@ -1036,7 +1185,7 @@ function buildQuonsets(){
     const [A,B]=e(0)>=e(1)?[pts[0],pts[1]]:[pts[1],pts[2]];
     const rot=Math.atan2(-(B[0]-A[0]),-(B[1]-A[1]));
     flattenUnder(pts,6);
-    b.g=b.type==='rooms'?buildRoomRow(len,wid,-Math.sin(rot)>0?1:-1):b.type==='barrack'?buildBarrack(len,wid,false):b.type==='kitchen'?buildKitchen(len,wid):b.type==='pitch'?buildPitch(len,wid):b.type==='hq'?buildHQ(len,wid,-Math.sin(rot)>0?1:-1):buildQuonset(len,wid); b.g.rotation.y=rot; b.pts=pts; scene.add(b.g); b.x=cx; b.z=cz; b.len=len;
+    b.g=b.type==='rooms'?buildRoomRow(len,wid,-Math.sin(rot)>0?1:-1):b.type==='barrack'?buildBarrack(len,wid,false):b.type==='kitchen'?buildKitchen(len,wid):b.type==='pitch'?buildPitch(len,wid):b.type==='hq'?buildHQ(len,wid,-Math.sin(rot)>0?1:-1):buildQuonset(len,wid); b.g=mergeGroup(b.g); b.g.rotation.y=rot; b.pts=pts; scene.add(b.g); b.x=cx; b.z=cz; b.len=len;
   }
   applyExag();
 }
@@ -1055,20 +1204,14 @@ function makeVegetation(){
     const v=at(GROUND.veg,x,z);
     if(rr()<0.03+v*0.3)shrubs.push([x,z,0.7+rr()*1.3*(0.5+v),rr()]);
     if((v>0.55&&rr()<0.03||rr()<0.004)&&trees.length<500)trees.push([x,z,5+rr()*7,rr()]);}
-  const sg=new THREE.IcosahedronGeometry(1,1); const pa=sg.attributes.position;
-  for(let i=0;i<pa.count;i++){const n=0.8+0.35*Math.sin(pa.getX(i)*5.1+pa.getZ(i)*3.7);pa.setXYZ(i,pa.getX(i)*n,pa.getY(i)*0.7*n+0.45,pa.getZ(i)*n);} sg.computeVertexNormals();
-  const sm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95});
-  const S=new THREE.InstancedMesh(sg,sm,shrubs.length); S.castShadow=true; S.receiveShadow=true;
-  const col=new THREE.Color(); shrubs.forEach((s,i)=>{col.setHSL(0.23+s[3]*0.08,0.34+s[3]*0.14,0.12+s[3]*0.08);S.setColorAt(i,col);});
+  const S=folMesh(foliageGeo('shrub',5),shrubs.length);
+  const col=new THREE.Color(); shrubs.forEach((s,i)=>{col.setHSL(0.20+s[3]*0.08,0.30+s[3]*0.14,0.24+s[3]*0.12);S.setColorAt(i,col);});
   scene.add(S); VEG.push({mesh:S,items:shrubs,kind:'shrub'});
   // πεύκα/ευκάλυπτοι: κορμός + κόμη
-  const tg=new THREE.CylinderGeometry(0.15,0.3,1,6); tg.translate(0,0.5,0);
-  const cg=new THREE.IcosahedronGeometry(1,2); const pc=cg.attributes.position;
-  for(let i=0;i<pc.count;i++){const n=0.85+0.25*Math.sin(pc.getX(i)*4.3+pc.getY(i)*6.1)*Math.cos(pc.getZ(i)*3.3);pc.setXYZ(i,pc.getX(i)*n,pc.getY(i)*n*0.85,pc.getZ(i)*n);} cg.computeVertexNormals();
-  const T=new THREE.InstancedMesh(tg,new THREE.MeshStandardMaterial({color:0x5a4a3a,roughness:1}),trees.length);
-  const C=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),trees.length);
+  const T=new THREE.InstancedMesh(trunkGeo(),BARK,trees.length);
+  const C=folMesh(foliageGeo('pine',17),trees.length);
   for(const m of[T,C]){m.castShadow=true;m.receiveShadow=true;scene.add(m);}
-  trees.forEach((t,i)=>{col.setHSL(0.25+t[3]*0.08,0.34,0.11+t[3]*0.07);C.setColorAt(i,col);});
+  trees.forEach((t,i)=>{col.setHSL(0.22+t[3]*0.08,0.30,0.22+t[3]*0.10);C.setColorAt(i,col);});
   VEG.push({mesh:T,items:trees,kind:'trunk'},{mesh:C,items:trees,kind:'crown'});
   placeVegetation();
 }
@@ -1118,21 +1261,15 @@ function makeFenceBelt(){
     if(rr()<0.05+0.3*cl&&okB(x,z,1.5))shrubs.push([x,z,0.6+rr()*1.4,rr()]);
     if(rr()<0.006+0.05*cl&&okB(x,z,4)){if(rr()<0.25)cyp.push([x,z,7+rr()*6,rr()]);else round.push([x,z,4.5+rr()*5,rr()]);}}
   const col=new THREE.Color();
-  const sg=new THREE.IcosahedronGeometry(1,1),pa=sg.attributes.position;
-  for(let i=0;i<pa.count;i++){const n=0.8+0.35*Math.sin(pa.getX(i)*4.3+pa.getZ(i)*5.9);pa.setXYZ(i,pa.getX(i)*n,pa.getY(i)*0.75*n+0.45,pa.getZ(i)*n);} sg.computeVertexNormals();
-  const S=new THREE.InstancedMesh(sg,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.95}),shrubs.length);
-  shrubs.forEach((s,i)=>{col.setHSL(0.24+s[3]*0.08,0.32+s[3]*0.12,0.13+s[3]*0.08);S.setColorAt(i,col);});
+  const S=folMesh(foliageGeo('shrub',23),shrubs.length);
+  shrubs.forEach((s,i)=>{col.setHSL(0.21+s[3]*0.08,0.30+s[3]*0.12,0.25+s[3]*0.12);S.setColorAt(i,col);});
   // στρογγυλή πυκνή κόμη (χαρουπιά/ελιά) και στενόμακρο κυπαρίσσι
-  const tg=new THREE.CylinderGeometry(0.16,0.32,1,6); tg.translate(0,0.5,0);
-  const rg=new THREE.IcosahedronGeometry(1,2),pr=rg.attributes.position;
-  for(let i=0;i<pr.count;i++){const n=0.82+0.22*Math.sin(pr.getX(i)*5.3+pr.getY(i)*3.1)*Math.cos(pr.getZ(i)*4.7);pr.setXYZ(i,pr.getX(i)*n*1.15,pr.getY(i)*n*0.8,pr.getZ(i)*n*1.15);} rg.computeVertexNormals();
-  const cg=new THREE.IcosahedronGeometry(1,2),pq=cg.attributes.position;
-  for(let i=0;i<pq.count;i++){const y=pq.getY(i),t=Math.max(0.15,1-Math.max(0,y)*0.55),n=0.9+0.12*Math.sin(y*9+pq.getX(i)*7);pq.setXYZ(i,pq.getX(i)*0.42*t*n,y*1.55,pq.getZ(i)*0.42*t*n);} cg.computeVertexNormals();
-  const T=new THREE.InstancedMesh(tg,new THREE.MeshStandardMaterial({color:0x4d3f32,roughness:1}),round.length);
-  const R=new THREE.InstancedMesh(rg,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.88}),round.length);
-  const C=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),cyp.length);
-  round.forEach((t,i)=>{col.setHSL(0.27+t[3]*0.06,0.38,0.09+t[3]*0.06);R.setColorAt(i,col);});
-  cyp.forEach((t,i)=>{col.setHSL(0.30+t[3]*0.05,0.35,0.08+t[3]*0.04);C.setColorAt(i,col);});
+  const T=new THREE.InstancedMesh(trunkGeo(),BARK,round.length);
+  const rgeo=foliageGeo('round',41); rgeo.scale(1.1,0.85,1.1);
+  const R=folMesh(rgeo,round.length);
+  const C=folMesh(foliageGeo('cyp',59),cyp.length);
+  round.forEach((t,i)=>{col.setHSL(0.24+t[3]*0.06,0.34,0.19+t[3]*0.08);R.setColorAt(i,col);});
+  cyp.forEach((t,i)=>{col.setHSL(0.29+t[3]*0.05,0.32,0.15+t[3]*0.05);C.setColorAt(i,col);});
   for(const m of[S,T,R,C]){m.castShadow=true;m.receiveShadow=true;scene.add(m);}
   VEG.push({mesh:S,items:shrubs,kind:'shrub'},{mesh:T,items:round,kind:'trunk'},{mesh:R,items:round,kind:'crown'},{mesh:C,items:cyp,kind:'crown'});
   placeVegetation();
