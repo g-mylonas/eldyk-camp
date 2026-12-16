@@ -77,6 +77,16 @@ body.touch #mintog{min-height:40px!important;min-width:44px;font-size:18px}
 body.touch #read{left:calc(10px + env(safe-area-inset-left));right:auto;top:calc(76px + env(safe-area-inset-top));bottom:auto;max-width:calc(100vw - 20px);font-size:11.5px;padding:5px 9px}
 body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (max-height:500px){body.touch #ui{width:min(340px,calc(100vw - 40px))}.stick{width:108px;height:108px}#vbtns{bottom:calc(136px + env(safe-area-inset-bottom));gap:6px}#vbtns button{width:40px;height:40px}}
+/* Minecraft Bedrock: βέλη κάτω αριστερά, κουμπιά πτήσης κάτω δεξιά */
+#dpad{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:168px;height:168px;touch-action:none;-webkit-user-select:none;user-select:none}
+#dpad b{position:absolute;width:56px;height:56px;display:grid;place-items:center;font-size:20px;color:rgba(255,255,255,.9);background:rgba(14,18,20,.55);border:1px solid rgba(255,255,255,.28);border-radius:10px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);pointer-events:none}
+#dpad b.u{left:56px;top:0}#dpad b.d{left:56px;bottom:0}#dpad b.l{left:0;top:56px}#dpad b.r{right:0;top:56px}
+#dpad b.on{background:var(--acc);border-color:var(--acc)}
+#fly{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#fly button{width:64px;height:64px;min-height:0;padding:0;border-radius:12px;font-size:20px;line-height:1;background:rgba(14,18,20,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);touch-action:none;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#fly button small{font-size:10px;color:rgba(255,255,255,.75)}
+#fly button.on{background:var(--acc);border-color:var(--acc)}
+@media (orientation:landscape) and (max-height:500px){#dpad{transform:scale(.85);transform-origin:left bottom}#fly button{width:54px;height:54px}}
 </style>
 </head>
 <body>
@@ -111,7 +121,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
       <p class="note">Η «Ελαφριά» είναι για κινητά και αδύναμους υπολογιστές: χωρίς ambient occlusion, μικρότερος χάρτης σκιών.</p>
     </div>
     <div class="sec"><h2>Πλοήγηση</h2>
-      <p class="note tnote">Δύο μοχλοί, όπως στα παιχνίδια: ο <b>δεξιός</b> (Βλέμμα) γυρίζει το κεφάλι και κοιτάς πάνω/κάτω (ανεστραμμένα, όπως σε πτήση: σπρώχνεις πάνω και κοιτάς κάτω). Ο <b>αριστερός</b> (Κίνηση) σε πηγαίνει προς όπου κοιτάς και πλάγια: κοιτάς πάνω και σπρώχνεις μπροστά, ανεβαίνεις. Αφήνεις τους μοχλούς και μένεις στη θέση σου. Τσίμπημα με δύο δάχτυλα για γρήγορο μπρος/πίσω. Άγγιξε το έδαφος για συντεταγμένες.</p>
+      <p class="note tnote">Όπως στο Minecraft (δημιουργική λειτουργία, πτήση): τα βέλη κάτω αριστερά σε πηγαίνουν μπροστά, πίσω και πλάγια, οριζόντια ως προς το πού κοιτάς. Τα κουμπιά κάτω δεξιά σε ανεβάζουν και σε κατεβάζουν. Σύρε το δάχτυλο οπουδήποτε αλλού στην οθόνη για να κοιτάξεις γύρω. Τσίμπημα για γρήγορο μπρος/πίσω, άγγιγμα στο έδαφος για συντεταγμένες.</p>
       <p class="note knote">Πτήση όπως στο Minecraft: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> κίνηση, <kbd>Space</kbd> άνοδος, <kbd>Shift</kbd> κάθοδος, διπλό <kbd>W</kbd> τρέξιμο (×3), <kbd>C</kbd> αργά, ροδέλα για ταχύτητα. Κλικ στη σκηνή για να κοιτάζεις με το ποντίκι, <kbd>Esc</kbd> για να βγεις.</p>
     </div>
     <div class="sec"><h2>Πηγές</h2>
@@ -124,7 +134,8 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 <div id="cross"></div><div id="spd"></div>
 <div id="read">Δείξε το έδαφος για συντεταγμένες</div>
 <div id="load">Φόρτωση εδάφους…</div>
-<div id="touch"><div id="joy" class="stick" role="application" aria-label="Αριστερός μοχλός: κίνηση"><span class="lab">Κίνηση</span><i></i></div><div id="joy2" class="stick" role="application" aria-label="Δεξιός μοχλός: βλέμμα"><span class="lab">Βλέμμα</span><i></i></div></div>
+<div id="touch"><div id="dpad" role="application" aria-label="Βέλη κίνησης"><b data-k="KeyW" class="u">▲</b><b data-k="KeyA" class="l">◀</b><b data-k="KeyD" class="r">▶</b><b data-k="KeyS" class="d">▼</b></div>
+  <div id="fly"><button id="bup" aria-label="Πέτα πάνω">▲<small>πάνω</small></button><button id="bdn" aria-label="Πέτα κάτω">▼<small>κάτω</small></button></div></div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -591,7 +602,7 @@ document.getElementById('qual').addEventListener('click',e=>{const b=e.target.cl
 setQuality(LOWQ);
 
 // ---------- Χειρισμός αφής: μοχλός κίνησης, σύρσιμο για ματιά, τσίμπημα για μπρος/πίσω ----------
-// δύο μοχλοί: αριστερά (joy) κίνηση, δεξιά (lookStick) βλέμμα
+// μοχλός κίνησης αριστερά (joy)· το βλέμμα με σύρσιμο στην οθόνη, όπως στο Minecraft
 function makeStick(el,out){const knob=el.querySelector('i'); let id=null;
   const at=e=>{const r=el.getBoundingClientRect(), R=r.width/2; let dx=(e.clientX-r.left-R)/R, dy=(e.clientY-r.top-R)/R; const l=Math.hypot(dx,dy); if(l>1){dx/=l;dy/=l;}
     knob.style.transform=`translate(${dx*R*0.62}px,${dy*R*0.62}px)`; const m=Math.min(1,l), k=m<0.12?0:((m-0.12)/0.88)**1.4/(m||1); out.x=dx*k*m; out.y=dy*k*m;};
@@ -599,7 +610,16 @@ function makeStick(el,out){const knob=el.querySelector('i'); let id=null;
   el.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e);});
   const end=e=>{if(e.pointerId!==id)return;id=null;out.x=out.y=0;knob.style.transform='';};
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);}
-makeStick(document.getElementById('joy'),joy); makeStick(document.getElementById('joy2'),lookStick);
+// βέλη τύπου Minecraft: ένα δάχτυλο, γλιστράς από βέλος σε βέλος
+const dpad=document.getElementById('dpad'); let dpId=null;
+const dpSet=k=>{for(const b of dpad.children){const on=b.dataset.k===k; b.classList.toggle('on',on); keys[b.dataset.k]=on;}};
+const dpAt=e=>{const r=dpad.getBoundingClientRect(), x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+  if(Math.hypot(x,y)<r.width*0.12){dpSet(null);return;} dpSet(Math.abs(x)>Math.abs(y)?(x>0?'KeyD':'KeyA'):(y>0?'KeyS':'KeyW'));};
+dpad.addEventListener('pointerdown',e=>{e.preventDefault();dpId=e.pointerId;dpad.setPointerCapture(e.pointerId);tween=null;dpAt(e);});
+dpad.addEventListener('pointermove',e=>{if(e.pointerId===dpId)dpAt(e);});
+const dpEnd=e=>{if(e.pointerId!==dpId)return;dpId=null;dpSet(null);};
+dpad.addEventListener('pointerup',dpEnd); dpad.addEventListener('pointercancel',dpEnd); dpad.addEventListener('contextmenu',e=>e.preventDefault());
+holdBtn('bup','Space'); holdBtn('bdn','ShiftLeft');
 function holdBtn(id,code){const b=document.getElementById(id);
   const on=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[code]=true;b.classList.add('on');tween=null;}, off=()=>{keys[code]=false;b.classList.remove('on');};
   b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off); b.addEventListener('pointercancel',off); b.addEventListener('lostpointercapture',off); b.addEventListener('contextmenu',e=>e.preventDefault());}
@@ -609,7 +629,7 @@ canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return; can
   tap=tps.size===1?{x:e.clientX,y:e.clientY}:null; if(tps.size===2)pinchD=pdist();});
 canvas.addEventListener('pointermove',e=>{const p=tps.get(e.pointerId); if(!p)return; const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
   if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null;
-  if(tps.size===1){if(tween)return; const k=3.2/Math.max(innerWidth,innerHeight); yaw-=dx*k; pitch=Math.max(-1.55,Math.min(1.55,pitch+dy*k));}
+  if(tps.size===1){if(tween)return; const k=3.2/Math.max(innerWidth,innerHeight); yaw+=dx*k; /* όπως στο Minecraft: σύρεις δεξιά, γυρίζεις δεξιά, σύρεις πάνω, κοιτάς πάνω */ pitch=Math.max(-1.55,Math.min(1.55,pitch-dy*k));}
   else if(tps.size===2){const d=pdist(), dd=d-pinchD; pinchD=d; if(!dd)return; tween=null;
     const agl=Math.max(0,camera.position.y-yOf(sampleH(camera.position.x,camera.position.z)));
     const look=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
