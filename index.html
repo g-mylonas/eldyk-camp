@@ -540,8 +540,6 @@ const VIEWS=[
   {name:'Πύλη', f:()=>{const c=SITES[2],[ux,uz]=MODELS[2].dir;return {t:[c.x+ux*8,yOf(c.h)+3,c.z+uz*8],c:[c.x-ux*26-uz*10,yOf(c.h)+4,c.z-uz*26+ux*10]};}},
   {name:'Δεντροστοιχία', f:()=>{const c=SITES[2],a=MODELS[2],[ux,uz]=a.dir;return {t:[c.x+ux*90,yOf(sampleH(c.x+ux*90,c.z+uz*90))+3,c.z+uz*90],c:[c.x+ux*3,yOf(c.h)+1.8,c.z+uz*3]};}},
   {name:'Helipad', f:()=>{const h=HELIPADS[0];const y=yOf(sampleH(h.cx,h.cz));return {t:[h.cx,y,h.cz],c:[h.cx-35,y+28,h.cz+40]};}},
-  {name:'Κτίριο 1', f:()=>{const b=BUILDINGS[0];const y=yOf(sampleH(b.x,b.z));return {t:[b.x-10,y+2,b.z],c:[b.x+32,y+14,b.z+30]};}},
-  {name:'Παραπήγματα Nissen', f:()=>{const b=QUONSETS[1];const y=yOf(sampleH(b.x,b.z));return {t:[b.x,y+3,b.z],c:[b.x-45,y+18,b.z+40]};}},
   {name:'Επίθεση από Δ', f:()=>{const T=ATTACK.tanks;if(!T.length)return VIEWS[0].f();const x=T.reduce((a,t)=>a+t.x,0)/T.length,z=T.reduce((a,t)=>a+t.z,0)/T.length,y=yOf(sampleH(x,z));return {t:[x+70,y,z],c:[x-95,y+38,z+28]};}},
   {name:'Στο έδαφος', f:()=>({t:[cam().x,cy()+2,cam().z],c:[cam().x+30,yOf(sampleH(cam().x+30,cam().z+260))+1.7,cam().z+260]})}
 ];
