@@ -111,7 +111,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
       <p class="note">Η «Ελαφριά» είναι για κινητά και αδύναμους υπολογιστές: χωρίς ambient occlusion, μικρότερος χάρτης σκιών.</p>
     </div>
     <div class="sec"><h2>Πλοήγηση</h2>
-      <p class="note tnote">Χειρισμός drone (Mode 2): ο <b>αριστερός</b> μοχλός ανεβαίνει/κατεβαίνει (πάνω/κάτω) και στρίβει (αριστερά/δεξιά). Ο <b>δεξιός</b> πάει μπροστά/πίσω και πλάγια. Αφήνεις τους μοχλούς και το drone μένει στη θέση του. Σύρε με το δάχτυλο στη σκηνή για να γείρεις την κάμερα, τσίμπημα με δύο δάχτυλα για γρήγορο μπρος/πίσω. Άγγιξε το έδαφος για συντεταγμένες.</p>
+      <p class="note tnote">Δύο μοχλοί, όπως στα παιχνίδια: ο <b>δεξιός</b> (Βλέμμα) γυρίζει το κεφάλι και κοιτάς πάνω/κάτω. Ο <b>αριστερός</b> (Κίνηση) σε πηγαίνει προς όπου κοιτάς και πλάγια: κοιτάς πάνω και σπρώχνεις μπροστά, ανεβαίνεις. Αφήνεις τους μοχλούς και μένεις στη θέση σου. Τσίμπημα με δύο δάχτυλα για γρήγορο μπρος/πίσω. Άγγιξε το έδαφος για συντεταγμένες.</p>
       <p class="note knote">Πτήση όπως στο Minecraft: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> κίνηση, <kbd>Space</kbd> άνοδος, <kbd>Shift</kbd> κάθοδος, διπλό <kbd>W</kbd> τρέξιμο (×3), <kbd>C</kbd> αργά, ροδέλα για ταχύτητα. Κλικ στη σκηνή για να κοιτάζεις με το ποντίκι, <kbd>Esc</kbd> για να βγεις.</p>
     </div>
     <div class="sec"><h2>Πηγές</h2>
@@ -124,7 +124,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 <div id="cross"></div><div id="spd"></div>
 <div id="read">Δείξε το έδαφος για συντεταγμένες</div>
 <div id="load">Φόρτωση εδάφους…</div>
-<div id="touch"><div id="joy" class="stick" role="application" aria-label="Αριστερός μοχλός: πάνω/κάτω και στροφή"><span class="lab">Πάνω/Κάτω · Στροφή</span><i></i></div><div id="joy2" class="stick" role="application" aria-label="Δεξιός μοχλός: μπρος/πίσω και πλάι"><span class="lab">Μπρος/Πίσω · Πλάι</span><i></i></div></div>
+<div id="touch"><div id="joy" class="stick" role="application" aria-label="Αριστερός μοχλός: κίνηση"><span class="lab">Κίνηση</span><i></i></div><div id="joy2" class="stick" role="application" aria-label="Δεξιός μοχλός: βλέμμα"><span class="lab">Βλέμμα</span><i></i></div></div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -537,8 +537,9 @@ function flyStep(dt){
   const f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)), r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
   const want=new THREE.Vector3();
   if(keys.KeyW)want.add(f); if(keys.KeyS)want.sub(f); if(keys.KeyD)want.add(r); if(keys.KeyA)want.sub(r);
-  // drone Mode 2: αριστερός = άνοδος/κάθοδος + στροφή, δεξιός = μπρος/πίσω + πλάγια, πάντα οριζόντια ως προς την κατεύθυνση
-  let jy=0; if(joy.x||joy.y||lookStick.x||lookStick.y){yaw+=joy.x*1.8*dt; jy=-joy.y*0.75; want.addScaledVector(f,-lookStick.y).addScaledVector(r,lookStick.x);}
+  // free-cam όπως στα παιχνίδια: αριστερός = κίνηση προς όπου κοιτάς (+ πλάγια), δεξιός = βλέμμα (πάνω = κοιτάς πάνω)
+  if(lookStick.x||lookStick.y){yaw+=lookStick.x*1.6*dt; pitch=Math.max(-1.55,Math.min(1.55,pitch-lookStick.y*1.0*dt));}
+  let jy=0; if(joy.x||joy.y){want.addScaledVector(f,-joy.y*Math.cos(pitch)).addScaledVector(r,joy.x); jy=-joy.y*Math.sin(pitch);}
   {const L=want.length(); if(L>1)want.divideScalar(L); want.multiplyScalar(sp);}
   want.y=(keys.Space?1:0)*sp*0.75-((keys.ShiftLeft||keys.ShiftRight)?1:0)*sp*0.75+jy*sp;
   vel.lerp(want,1-Math.exp(-dt*9)); // ομαλή επιτάχυνση/επιβράδυνση
@@ -590,7 +591,7 @@ document.getElementById('qual').addEventListener('click',e=>{const b=e.target.cl
 setQuality(LOWQ);
 
 // ---------- Χειρισμός αφής: μοχλός κίνησης, σύρσιμο για ματιά, τσίμπημα για μπρος/πίσω ----------
-// δύο μοχλοί τύπου drone: αριστερά (joy) ύψος/στροφή, δεξιά (lookStick) μπρος-πίσω/πλάγια
+// δύο μοχλοί: αριστερά (joy) κίνηση, δεξιά (lookStick) βλέμμα
 function makeStick(el,out){const knob=el.querySelector('i'); let id=null;
   const at=e=>{const r=el.getBoundingClientRect(), R=r.width/2; let dx=(e.clientX-r.left-R)/R, dy=(e.clientY-r.top-R)/R; const l=Math.hypot(dx,dy); if(l>1){dx/=l;dy/=l;}
     knob.style.transform=`translate(${dx*R*0.62}px,${dy*R*0.62}px)`; const m=Math.min(1,l), k=m<0.12?0:((m-0.12)/0.88)**1.4/(m||1); out.x=dx*k*m; out.y=dy*k*m;};
