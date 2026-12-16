@@ -110,7 +110,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
       <p class="note">Η «Ελαφριά» είναι για κινητά και αδύναμους υπολογιστές: χωρίς ambient occlusion, μικρότερος χάρτης σκιών.</p>
     </div>
     <div class="sec"><h2>Πλοήγηση</h2>
-      <p class="note tnote">Με το δάχτυλο: ο αριστερός μοχλός σε κινεί, ο δεξιός γυρίζει το κεφάλι (ή σύρε οπουδήποτε στη σκηνή), τσίμπημα με δύο δάχτυλα για μπροστά/πίσω, <b>▲ ▼</b> για άνοδο/κάθοδο, <b>×1</b> για ταχύτητα. Άγγιξε το έδαφος για συντεταγμένες.</p>
+      <p class="note tnote">Με το δάχτυλο: ο δεξιός μοχλός γυρίζει το κεφάλι (ή σύρε οπουδήποτε στη σκηνή) και ο αριστερός σε πηγαίνει προς όπου κοιτάς, και πάνω ή κάτω. Τσίμπημα με δύο δάχτυλα για μπροστά/πίσω, <b>×1</b> για ταχύτητα. Άγγιξε το έδαφος για συντεταγμένες.</p>
       <p class="note knote">Πτήση όπως στο Minecraft: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> κίνηση, <kbd>Space</kbd> άνοδος, <kbd>Shift</kbd> κάθοδος, διπλό <kbd>W</kbd> τρέξιμο (×3), <kbd>C</kbd> αργά, ροδέλα για ταχύτητα. Κλικ στη σκηνή για να κοιτάζεις με το ποντίκι, <kbd>Esc</kbd> για να βγεις.</p>
     </div>
     <div class="sec"><h2>Πηγές</h2>
@@ -124,7 +124,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 <div id="read">Δείξε το έδαφος για συντεταγμένες</div>
 <div id="load">Φόρτωση εδάφους…</div>
 <div id="touch"><div id="joy" class="stick" role="application" aria-label="Μοχλός κίνησης"><i></i></div><div id="joy2" class="stick" role="application" aria-label="Μοχλός ματιάς"><i></i></div>
-  <div id="vbtns"><button id="bup" aria-label="Άνοδος">▲</button><button id="bdn" aria-label="Κάθοδος">▼</button><button id="bspd" aria-label="Ταχύτητα">×1</button></div></div>
+  <div id="vbtns"><button id="bspd" aria-label="Ταχύτητα">×1</button></div></div>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -538,9 +538,9 @@ function flyStep(dt){
   const f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)), r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
   const want=new THREE.Vector3();
   if(keys.KeyW)want.add(f); if(keys.KeyS)want.sub(f); if(keys.KeyD)want.add(r); if(keys.KeyA)want.sub(r);
-  if(joy.x||joy.y)want.addScaledVector(f,-joy.y).addScaledVector(r,joy.x);
+  let jy=0; if(joy.x||joy.y){want.addScaledVector(f,-joy.y*Math.cos(pitch)).addScaledVector(r,joy.x); jy=-joy.y*Math.sin(pitch);} // ο μοχλός πετά προς όπου κοιτάς
   {const L=want.length(); if(L>1)want.divideScalar(L); want.multiplyScalar(sp);}
-  want.y=(keys.Space?1:0)*sp*0.75-((keys.ShiftLeft||keys.ShiftRight)?1:0)*sp*0.75;
+  want.y=(keys.Space?1:0)*sp*0.75-((keys.ShiftLeft||keys.ShiftRight)?1:0)*sp*0.75+jy*sp;
   vel.lerp(want,1-Math.exp(-dt*9)); // ομαλή επιτάχυνση/επιβράδυνση
   camera.position.addScaledVector(vel,dt);
   const g=yOf(sampleH(camera.position.x,camera.position.z))+1.7; if(camera.position.y<g){camera.position.y=g;if(vel.y<0)vel.y=0;}
@@ -602,7 +602,6 @@ makeStick(document.getElementById('joy'),joy); makeStick(document.getElementById
 function holdBtn(id,code){const b=document.getElementById(id);
   const on=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[code]=true;b.classList.add('on');tween=null;}, off=()=>{keys[code]=false;b.classList.remove('on');};
   b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off); b.addEventListener('pointercancel',off); b.addEventListener('lostpointercapture',off); b.addEventListener('contextmenu',e=>e.preventDefault());}
-holdBtn('bup','Space'); holdBtn('bdn','ShiftLeft');
 const SPEEDS=[1,3,0.3], bspd=document.getElementById('bspd');
 bspd.addEventListener('click',()=>{speedMul=SPEEDS[(SPEEDS.indexOf(speedMul)+1)%SPEEDS.length]||1;bspd.textContent='×'+(speedMul<1?'0.3':speedMul);bspd.classList.toggle('on',speedMul!==1);});
 const tps=new Map(); let pinchD=0, tap=null;
