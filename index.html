@@ -111,7 +111,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
       <p class="note">Η «Ελαφριά» είναι για κινητά και αδύναμους υπολογιστές: χωρίς ambient occlusion, μικρότερος χάρτης σκιών.</p>
     </div>
     <div class="sec"><h2>Πλοήγηση</h2>
-      <p class="note tnote">Δύο μοχλοί, όπως στα παιχνίδια: ο <b>δεξιός</b> (Βλέμμα) γυρίζει το κεφάλι και κοιτάς πάνω/κάτω. Ο <b>αριστερός</b> (Κίνηση) σε πηγαίνει προς όπου κοιτάς και πλάγια: κοιτάς πάνω και σπρώχνεις μπροστά, ανεβαίνεις. Αφήνεις τους μοχλούς και μένεις στη θέση σου. Τσίμπημα με δύο δάχτυλα για γρήγορο μπρος/πίσω. Άγγιξε το έδαφος για συντεταγμένες.</p>
+      <p class="note tnote">Δύο μοχλοί, όπως στα παιχνίδια: ο <b>δεξιός</b> (Βλέμμα) γυρίζει το κεφάλι και κοιτάς πάνω/κάτω (ανεστραμμένα, όπως σε πτήση: σπρώχνεις πάνω και κοιτάς κάτω). Ο <b>αριστερός</b> (Κίνηση) σε πηγαίνει προς όπου κοιτάς και πλάγια: κοιτάς πάνω και σπρώχνεις μπροστά, ανεβαίνεις. Αφήνεις τους μοχλούς και μένεις στη θέση σου. Τσίμπημα με δύο δάχτυλα για γρήγορο μπρος/πίσω. Άγγιξε το έδαφος για συντεταγμένες.</p>
       <p class="note knote">Πτήση όπως στο Minecraft: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> κίνηση, <kbd>Space</kbd> άνοδος, <kbd>Shift</kbd> κάθοδος, διπλό <kbd>W</kbd> τρέξιμο (×3), <kbd>C</kbd> αργά, ροδέλα για ταχύτητα. Κλικ στη σκηνή για να κοιτάζεις με το ποντίκι, <kbd>Esc</kbd> για να βγεις.</p>
     </div>
     <div class="sec"><h2>Πηγές</h2>
@@ -538,7 +538,7 @@ function flyStep(dt){
   const want=new THREE.Vector3();
   if(keys.KeyW)want.add(f); if(keys.KeyS)want.sub(f); if(keys.KeyD)want.add(r); if(keys.KeyA)want.sub(r);
   // free-cam όπως στα παιχνίδια: αριστερός = κίνηση προς όπου κοιτάς (+ πλάγια), δεξιός = βλέμμα (πάνω = κοιτάς πάνω)
-  if(lookStick.x||lookStick.y){yaw+=lookStick.x*1.6*dt; pitch=Math.max(-1.55,Math.min(1.55,pitch-lookStick.y*1.0*dt));}
+  if(lookStick.x||lookStick.y){yaw+=lookStick.x*1.6*dt; pitch=Math.max(-1.55,Math.min(1.55,pitch+lookStick.y*1.0*dt));} // ανεστραμμένος κάθετος: πάνω = κοιτάς κάτω
   let jy=0; if(joy.x||joy.y){want.addScaledVector(f,-joy.y*Math.cos(pitch)).addScaledVector(r,joy.x); jy=-joy.y*Math.sin(pitch);}
   {const L=want.length(); if(L>1)want.divideScalar(L); want.multiplyScalar(sp);}
   want.y=(keys.Space?1:0)*sp*0.75-((keys.ShiftLeft||keys.ShiftRight)?1:0)*sp*0.75+jy*sp;
