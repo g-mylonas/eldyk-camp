@@ -24,6 +24,21 @@ h1{font:700 26px/1.05 "IBM Plex Sans Condensed",sans-serif;margin:0 0 4px}
 .sub{color:var(--mute);font-size:13px;margin:0}
 #ui{position:fixed;top:12px;left:12px;width:min(320px,calc(100vw - 24px));background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:calc(100vh - 24px);overflow:auto}
 #ui.min .body{display:none}
+#ui{width:min(290px,calc(100vw - 24px));padding:12px}
+#ui h1{font-size:20px;margin:2px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:10px;padding:3px;background:rgba(255,255,255,.05);border-radius:9px}
+.tabs button{min-height:30px;padding:6px 4px;font-size:13px;background:none;border:0;border-radius:7px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:rgba(255,255,255,.14);color:var(--ink)}
+.pane[hidden]{display:none}
+.pane .sec:first-child{border-top:0;margin-top:4px;padding-top:4px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;background:rgba(255,255,255,.05);border-radius:9px}
+.seg button{min-height:30px;padding:6px 2px;font-size:12.5px;border:0;background:none;border-radius:7px}
+.seg button.on{background:var(--acc)}
+.seg2{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+.chips button{min-height:32px;padding:6px 4px;font-size:12.5px;line-height:1.15}
+#ui details{margin-top:8px}#ui summary{cursor:pointer;font-size:13px;color:var(--mute);padding:4px 0}
+#ui details .note{margin-top:4px}
 .hdr{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
 .sec{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .sec h2{font:500 13px/1.2 "IBM Plex Sans Condensed",sans-serif;color:var(--mute);margin:0 0 8px}
@@ -98,36 +113,50 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
     <button id="mintog" aria-expanded="true" aria-controls="uibody">−</button>
   </div>
   <div class="body" id="uibody">
-    <div class="sec"><h2>Θέσεις κάμερας</h2>
-      <div class="grid2" id="views"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="p-cam" data-tab="p-cam">Κάμερα</button>
+      <button role="tab" aria-selected="false" aria-controls="p-look" data-tab="p-look">Εμφάνιση</button>
+      <button role="tab" aria-selected="false" aria-controls="p-help" data-tab="p-help">Βοήθεια</button>
     </div>
-    <div class="sec"><h2>Επιφάνεια</h2>
-      <div class="row" id="surf">
-        <button data-s="nat" class="on">Φυσικό</button>
-        <button data-s="sat">Δορυφορική</button>
-        <button data-s="relief">Ανάγλυφο</button>
-        <button data-s="contour">Ισοϋψείς</button>
+    <div class="pane" id="p-cam" role="tabpanel">
+      <div class="sec"><h2>Γενικές όψεις</h2>
+        <div class="grid3 chips" id="views"></div>
       </div>
-      <label for="ex">Κατακόρυφη υπερβολή <b id="exv">1.5×</b></label>
-      <input type="range" id="ex" min="1" max="4" step="0.1" value="1.5">
-      <label for="sun">Ώρα (θέση ήλιου, Αύγουστος) <b id="sunv">16:30</b></label>
-      <input type="range" id="sun" min="6" max="19.5" step="0.25" value="16.5">
-    </div>
-    <div class="sec"><h2>Ποιότητα γραφικών</h2>
-      <div class="row" id="qual">
-        <button data-q="low">Ελαφριά</button>
-        <button data-q="high">Υψηλή</button>
+      <div class="sec"><h2>Σημεία του στρατοπέδου</h2>
+        <div class="grid2 chips" id="views2"></div>
       </div>
-      <p class="note">Η «Ελαφριά» είναι για κινητά και αδύναμους υπολογιστές: χωρίς ambient occlusion, μικρότερος χάρτης σκιών.</p>
     </div>
-    <div class="sec"><h2>Πλοήγηση</h2>
-      <p class="note tnote">Όπως στο Minecraft (δημιουργική λειτουργία, πτήση): τα βέλη κάτω αριστερά σε πηγαίνουν μπροστά, πίσω και πλάγια, οριζόντια ως προς το πού κοιτάς. Τα κουμπιά κάτω δεξιά σε ανεβάζουν και σε κατεβάζουν. Σύρε το δάχτυλο οπουδήποτε αλλού στην οθόνη για να κοιτάξεις γύρω. Τσίμπημα για γρήγορο μπρος/πίσω, άγγιγμα στο έδαφος για συντεταγμένες.</p>
-      <p class="note knote">Πτήση όπως στο Minecraft: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> κίνηση, <kbd>Space</kbd> άνοδος, <kbd>Shift</kbd> κάθοδος, διπλό <kbd>W</kbd> τρέξιμο (×3), <kbd>C</kbd> αργά, ροδέλα για ταχύτητα. Κλικ στη σκηνή για να κοιτάζεις με το ποντίκι, <kbd>Esc</kbd> για να βγεις.</p>
+    <div class="pane" id="p-look" role="tabpanel" hidden>
+      <div class="sec"><h2>Επιφάνεια</h2>
+        <div class="seg seg2" id="surf">
+          <button data-s="nat" class="on">Φυσικό</button>
+          <button data-s="sat">Δορυφόρος</button>
+          <button data-s="relief">Ανάγλυφο</button>
+          <button data-s="contour">Ισοϋψείς</button>
+        </div>
+        <label for="sun">Ώρα (ήλιος Αυγούστου) <b id="sunv">16:30</b></label>
+        <input type="range" id="sun" min="6" max="19.5" step="0.25" value="16.5">
+        <label for="ex">Κατακόρυφη υπερβολή <b id="exv">1.5×</b></label>
+        <input type="range" id="ex" min="1" max="4" step="0.1" value="1.5">
+      </div>
+      <div class="sec"><h2>Ποιότητα γραφικών</h2>
+        <div class="seg" id="qual">
+          <button data-q="low">Ελαφριά</button>
+          <button data-q="high">Υψηλή</button>
+        </div>
+        <p class="note">Η «Ελαφριά» είναι για κινητά και αδύναμους υπολογιστές.</p>
+      </div>
     </div>
-    <div class="sec"><h2>Πηγές</h2>
-      <p class="note">Δρόμοι: χάραξη του Γιώργου (GeoJSON). Στη λειτουργία «Φυσικό» το έδαφος και οι θάμνοι είναι συνθετικά, με κατανομή από τη δορυφορική εικόνα.</p>
-      <p class="note">Έδαφος: Copernicus DEM GLO-30 (DSM, 2011–15), © DLR e.V. 2010–2014 και © Airbus Defence and Space GmbH 2014–2018, παρέχεται στο πλαίσιο του COPERNICUS από την ΕΕ και τον ESA. Εικόνα: περιέχει τροποποιημένα δεδομένα Copernicus Sentinel 2025 (Sentinel-2A, 12/8/2025, 10 m, γι' αυτό θολή σε αυτή την κλίμακα).</p>
-      <p class="note">Το ανάγλυφο είναι σημερινό, από δεδομένα 30 m εξομαλυμένα στα 4 m, και περιλαμβάνει κτίρια και δέντρα. Η εικόνα δείχνει τη σημερινή κατάσταση, όχι το 1974.</p>
+    <div class="pane" id="p-help" role="tabpanel" hidden>
+      <div class="sec"><h2>Πλοήγηση</h2>
+        <p class="note tnote">Βέλη κάτω αριστερά: κίνηση. Κουμπιά κάτω δεξιά: πάνω/κάτω. Σύρε το δάχτυλο για να κοιτάξεις γύρω. Τσίμπημα για γρήγορο μπρος/πίσω, άγγιγμα στο έδαφος για συντεταγμένες.</p>
+        <p class="note knote"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> κίνηση · <kbd>Space</kbd> άνοδος · <kbd>Shift</kbd> κάθοδος · διπλό <kbd>W</kbd> τρέξιμο · <kbd>C</kbd> αργά · ροδέλα: ταχύτητα. Κλικ στη σκηνή για να κοιτάζεις με το ποντίκι, <kbd>Esc</kbd> για έξοδο.</p>
+      </div>
+      <details><summary>Πηγές δεδομένων</summary>
+        <p class="note">Δρόμοι και κτίρια: χάραξη του Γιώργου (GeoJSON). Στο «Φυσικό» το έδαφος και οι θάμνοι είναι συνθετικά, με κατανομή από τη δορυφορική εικόνα.</p>
+        <p class="note">Έδαφος: Copernicus DEM GLO-30 (DSM, 2011–15), © DLR e.V. 2010–2014 και © Airbus Defence and Space GmbH 2014–2018, παρέχεται στο πλαίσιο του COPERNICUS από την ΕΕ και τον ESA. Εικόνα: περιέχει τροποποιημένα δεδομένα Copernicus Sentinel 2025 (Sentinel-2A, 12/8/2025, 10 m, γι' αυτό θολή σε αυτή την κλίμακα).</p>
+        <p class="note">Το ανάγλυφο είναι σημερινό, από δεδομένα 30 m εξομαλυμένα στα 4 m, και περιλαμβάνει κτίρια και δέντρα. Η εικόνα δείχνει τη σημερινή κατάσταση, όχι το 1974.</p>
+      </details>
     </div>
   </div>
 </div>
@@ -577,8 +606,12 @@ function updateReadout(){
 }
 
 // ---------- UI ----------
-document.getElementById('views').innerHTML=VIEWS.map((v,i)=>`<button data-v="${i}">${v.name}</button>`).join('');
-document.getElementById('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goView(VIEWS[+b.dataset.v]);});
+const GENERAL=['Επισκόπηση','Κοντά','Κάτοψη','Από Βορρά','Από Νότο','Στο έδαφος'];
+for(const [id,inG] of [['views',true],['views2',false]]){const el=document.getElementById(id);
+  el.innerHTML=VIEWS.map((v,i)=>GENERAL.includes(v.name)===inG?`<button data-v="${i}">${v.name}</button>`:'').join('');
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b)goView(VIEWS[+b.dataset.v]);});}
+for(const t of document.querySelectorAll('.tabs button'))t.addEventListener('click',()=>{
+  for(const u of document.querySelectorAll('.tabs button')){const on=u===t;u.setAttribute('aria-selected',String(on));document.getElementById(u.dataset.tab).hidden=!on;}});
 document.getElementById('surf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!terrain)return;
   for(const x of e.currentTarget.children)x.classList.toggle('on',x===b); terrain.material=mats[b.dataset.s];});
 const ex=document.getElementById('ex');
