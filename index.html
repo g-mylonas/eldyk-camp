@@ -409,7 +409,7 @@ function foliageGeo(kind,seed){
   let y0=1e9,y1=-1e9; for(const [x,y,z,rad] of lobes){y0=Math.min(y0,y-rad);y1=Math.max(y1,y+rad);}
   const shade=(y,out)=>0.42+0.62*Math.min(1,Math.max(0,(y-y0)/(y1-y0)))*(0.65+0.35*out);
   // πυρήνας: σκούρες σφαίρες στο εσωτερικό (για να μη φαίνεται ο ουρανός μέσα από την κόμη)
-  for(const [cx,cy,cz,rad] of lobes){const g=new THREE.IcosahedronGeometry(rad*0.62,1).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal;
+  for(const [cx,cy,cz,rad] of lobes){const g=new THREE.IcosahedronGeometry(rad*0.62,0).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal;
     for(let i=0;i<p.count;i++){P.push(p.getX(i)+cx,p.getY(i)+cy,p.getZ(i)+cz);N.push(n.getX(i),n.getY(i),n.getZ(i));U.push(0.84+0.14*r(),r());const k=shade(p.getY(i)+cy,0)*0.8;C.push(k,k,k);}g.dispose();}
   // κάρτες φύλλων στην επιφάνεια κάθε λοβού, με «λυγισμένα» κανονικά διανύσματα για μαλακή σκίαση
   const cards=kind==='shrub'?26:kind==='cyp'?110:120, up=new THREE.Vector3(0,1,0);
@@ -699,7 +699,7 @@ const VIEWS=[
   {name:'Στο έδαφος', f:()=>({t:[cam().x,cy()+2,cam().z],c:[cam().x+30,yOf(sampleH(cam().x+30,cam().z+260))+1.7,cam().z+260]})}
 ];
 let tween=null;
-if(location.search.includes('debug'))window.__dbg={goView,get Q(){return QUONSETS;},get B(){return BUILDINGS;},get N(){return NUMS.map(b=>({n:b.n,names:b.names}));},yOf:(...a)=>yOf(...a),sampleH:(...a)=>sampleH(...a)};
+if(location.search.includes('debug'))window.__dbg={goView,get Q(){return QUONSETS;},get B(){return BUILDINGS;},info:renderer.info,get N(){return NUMS.map(b=>({n:b.n,names:b.names}));},yOf:(...a)=>yOf(...a),sampleH:(...a)=>sampleH(...a)};
 function goView(v){
   const {t,c}=v.f(); const d=new THREE.Vector3(); camera.getWorldDirection(d); vel.set(0,0,0);
   tween={t0:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1600,fromC:camera.position.clone(),fromT:camera.position.clone().addScaledVector(d,80),toC:new THREE.Vector3(...c),toT:new THREE.Vector3(...t)};
@@ -1380,11 +1380,19 @@ try{
 }catch(err){loadEl.textContent='Δεν φορτώθηκαν τα δεδομένα εδάφους.';console.error(err);}
 
 let last=performance.now();
+const lastCam=new Float32Array(16); let dirty=120, lastRender=0;
+const poke=()=>{dirty=Math.max(dirty,6);};
+for(const ev of['pointerdown','pointermove','wheel','keydown','keyup','input','change','click','resize','touchmove'])addEventListener(ev,poke,{passive:true,capture:true});
+THREE.DefaultLoadingManager.onLoad=()=>{dirty=Math.max(dirty,30);};
 renderer.setAnimationLoop(now=>{
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   if(tween){const u=Math.min(1,(now-tween.t0)/tween.dur),e=u<.5?4*u**3:1-(-2*u+2)**3/2;
     camera.position.lerpVectors(tween.fromC,tween.toC,e); const tg=new THREE.Vector3().lerpVectors(tween.fromT,tween.toT,e); camera.lookAt(tg); if(u>=1){tween=null;syncLook();}}
   else flyStep(dt);
+  // απόδοση μόνο όταν αλλάζει κάτι (κάμερα, ρυθμίσεις, φόρτωση): σε ακινησία η κάρτα γραφικών ξεκουράζεται
+  camera.updateMatrixWorld(); const me=camera.matrixWorld.elements; let moved=false; for(let i=0;i<16;i++)if(Math.abs(me[i]-lastCam[i])>1e-6){moved=true;break;}
+  if(!moved&&!tween&&dirty<=0&&now-lastRender<1000)return;
+  lastCam.set(me); dirty--; lastRender=now;
   updateReadout(); updateLabels(); updateShadow();
   if(LOWQ)renderer.render(scene,camera); else composer.render();
 });
