@@ -538,7 +538,7 @@ function flyStep(dt){
   const want=new THREE.Vector3();
   if(keys.KeyW)want.add(f); if(keys.KeyS)want.sub(f); if(keys.KeyD)want.add(r); if(keys.KeyA)want.sub(r);
   // drone Mode 2: αριστερός = άνοδος/κάθοδος + στροφή, δεξιός = μπρος/πίσω + πλάγια, πάντα οριζόντια ως προς την κατεύθυνση
-  let jy=0; if(joy.x||joy.y||lookStick.x||lookStick.y){yaw+=joy.x*Math.abs(joy.x)*1.2*dt; jy=-joy.y*0.75; want.addScaledVector(f,-lookStick.y).addScaledVector(r,lookStick.x);}
+  let jy=0; if(joy.x||joy.y||lookStick.x||lookStick.y){yaw+=joy.x*1.8*dt; jy=-joy.y*0.75; want.addScaledVector(f,-lookStick.y).addScaledVector(r,lookStick.x);}
   {const L=want.length(); if(L>1)want.divideScalar(L); want.multiplyScalar(sp);}
   want.y=(keys.Space?1:0)*sp*0.75-((keys.ShiftLeft||keys.ShiftRight)?1:0)*sp*0.75+jy*sp;
   vel.lerp(want,1-Math.exp(-dt*9)); // ομαλή επιτάχυνση/επιβράδυνση
