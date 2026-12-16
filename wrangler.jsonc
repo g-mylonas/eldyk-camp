@@ -1,5 +1,8 @@
 {
   "name": "eldyk-camp",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [ { "pattern": "eldyk.eimarmeni.net", "custom_domain": true } ],
   "assets": { "directory": "./" }
 }
