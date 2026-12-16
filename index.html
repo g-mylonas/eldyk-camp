@@ -110,7 +110,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (max-height:500px){#dpad{transform:scale(.85);transform-origin:left bottom}#fly button{width:54px;height:54px}}
 </style>
 </head>
-<body>
+<body class="nonum">
 <canvas id="c" tabindex="0" aria-label="3D σκηνή εδάφους"></canvas>
 <div id="labels"></div>
 <div id="ui">
@@ -146,7 +146,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
         <input type="range" id="ex" min="1" max="4" step="0.1" value="1.5">
       </div>
       <div class="sec"><h2>Ετικέτες</h2>
-        <div class="seg" id="numtog"><button data-n="1" class="on">Αριθμοί κτιρίων</button><button data-n="0">Χωρίς αριθμούς</button></div>
+        <div class="seg" id="numtog"><button data-n="1">Αριθμοί κτιρίων</button><button data-n="0" class="on">Χωρίς αριθμούς</button></div>
       </div>
       <div class="sec"><h2>Ποιότητα γραφικών</h2>
         <div class="seg" id="qual">
