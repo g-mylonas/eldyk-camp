@@ -533,7 +533,8 @@ canvas.addEventListener('pointermove',e=>{let dx=0,dy=0;
   if(tween)return; yaw+=dx*0.0025; pitch=Math.max(-1.55,Math.min(1.55,pitch-dy*0.0025));});
 function flyStep(dt){
   const agl=Math.max(0,camera.position.y-yOf(sampleH(camera.position.x,camera.position.z)));
-  if(lookStick.x||lookStick.y){yaw+=lookStick.x*2.0*dt; pitch=Math.max(-1.55,Math.min(1.55,pitch-lookStick.y*1.4*dt));}
+  if(lookStick.x||lookStick.y){const lx=lookStick.x*Math.abs(lookStick.x), ly=lookStick.y*Math.abs(lookStick.y); // πιο ήπια καμπύλη: ακρίβεια κοντά στο κέντρο
+    yaw+=lx*1.2*dt; pitch=Math.max(-1.55,Math.min(1.55,pitch-ly*0.8*dt));}
   const sp=35*(1+agl/40)*(sprint?3:1)*(keys.KeyC?0.25:1)*speedMul;  // m/s· πιο γρήγορα όσο πιο ψηλά
   const f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)), r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
   const want=new THREE.Vector3();
