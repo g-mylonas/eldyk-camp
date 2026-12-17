@@ -1043,17 +1043,27 @@ function placeHelipads(){for(const h of HELIPADS){if(!h.g)continue;const top=Mat
 const BUILDINGS=[
   {name:'Κτίριο 1 (μακρόστενο, χρήση άγνωστη)', num:29, type:'barrack', ll:[[35.175852,33.305218],[35.176158,33.305415],[35.176206,33.305307],[35.175899,33.305109]], yard:'south'}
 ];
-function buildBarrack(len,wid,yard){
-  const g=new THREE.Group(), H=3.3, T=wid/2-0.15;                 // T: εξωτερική επιφάνεια τοίχου (μακριές πλευρές)
+function buildBarrack(len,wid,yard,tile){
+  const g=new THREE.Group(), H=tile?2.9:3.3, T=wid/2-0.15;                 // T: εξωτερική επιφάνεια τοίχου (μακριές πλευρές)
   box(wid+0.1,0.6,len+0.1,M.plinth,0,-0.32,0,g);                   // σοβατεπί/βάση
   box(wid-0.3,H,len-0.3,M.bwall,0,0.25,0,g);                       // τοίχοι
+  if(tile){                                                         // σπίτι χωριού: δίρριχτη κεραμοσκεπή, αετώματα από σοβά
+    const ov=0.45, hw=wid/2+ov, rh=Math.min(2.4,wid*0.22), sl=Math.hypot(hw,rh), a=Math.atan2(rh,hw);
+    box(wid-0.2,0.18,len-0.2,M.conc,0,H+0.2,0,g);
+    for(const sx of[-1,1]){const r=box(sl+0.05,0.14,len+0.7,M.tile,0,0,0,g); r.position.set(sx*hw/2,H+0.38+rh/2-0.07,0); r.rotation.z=-sx*a;
+      box(0.06,0.22,len+0.7,M.frame,sx*(hw-0.02),H+0.3,0,g);}       // σανίδα γείσου
+    const gs=new THREE.Shape([new THREE.Vector2(-wid/2+0.15,0),new THREE.Vector2(wid/2-0.15,0),new THREE.Vector2(0,rh*(wid/2-0.15)/hw)]);
+    for(const sz of[-1,1]){const m=mesh(new THREE.ShapeGeometry(gs),M.bwall,0,H+0.38,sz*(len/2-0.15),g); if(sz<0)m.rotation.y=Math.PI;}
+    box(0.22,0.2,len+0.75,M.tile,0,H+0.38+rh-0.02,0,g);              // κορφιάς
+  } else {
   box(wid+0.6,0.22,len+0.6,M.conc,0,H+0.25,0,g);                   // πλάκα οροφής με προεξοχή
   box(wid-0.1,0.05,len-0.1,M.tar,0,H+0.47,0,g);                    // πισσόχαρτο στην ταράτσα
   for(const sx of[-1,1]){box(0.2,0.48,len+0.6,M.conc,sx*(wid/2+0.2),H+0.47,0,g);box(0.3,0.07,len+0.7,M.coping,sx*(wid/2+0.2),H+0.95,0,g);} // στηθαίο + κορωνίδα
   for(const sz of[-1,1]){box(wid+0.6,0.48,0.2,M.conc,0,H+0.47,sz*(len/2+0.2),g);box(wid+0.7,0.07,0.3,M.coping,0,H+0.95,sz*(len/2+0.2),g);}
+  }
   // υδρορροές: σωλήνες στις γωνίες και στόμια στο στηθαίο
   const pg=new THREE.CylinderGeometry(0.055,0.055,H+0.5,8);
-  for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){mesh(pg,M.pipe,sx*(wid/2+0.02),(H+0.5)/2-0.05,sz*(len/2-0.5),g);
+  if(!tile)for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){mesh(pg,M.pipe,sx*(wid/2+0.02),(H+0.5)/2-0.05,sz*(len/2-0.5),g);
     const sp=new THREE.CylinderGeometry(0.06,0.06,0.5,8);sp.rotateZ(Math.PI/2);mesh(sp,M.pipe,sx*(wid/2+0.2),H+0.55,sz*(len/2-0.5),g);}
   const win=(x,z,sx,ww,wh,y0,shut)=>{                               // παράθυρο στη μακριά πλευρά sx
     const o=x+sx*0.02;
@@ -1147,7 +1157,14 @@ const QUONSETS=[
   {name:'Ισόγειο κτίριο (χρήση άγνωστη), τμήμα 2 (Γιώργος)', num:11, type:'barrack', ll:[[35.177567,33.308038],[35.177693,33.308094],[35.177717,33.308014],[35.177591,33.307958]]},
   {name:'Γήπεδο ποδοσφαίρου (θέση από Γιώργο)', type:'pitch', ll:[[35.177541,33.309005],[35.177326,33.309812],[35.178238,33.310204],[35.178436,33.309455]]},
   {name:'Μικρό κτίριο ~20×9 m (χρήση άγνωστη)', num:12, type:'barrack', ll:[[35.177974,33.308836],[35.177798,33.308761],[35.177774,33.308854],[35.177956,33.308924]]},
-  {name:'Διοικητήριο (θέση από Γιώργο)', num:32, type:'hq', ll:[[35.175653,33.308192],[35.175533,33.308723],[35.175763,33.308787],[35.175864,33.308267]]}
+  {name:'Διοικητήριο (θέση από Γιώργο)', num:32, type:'hq', ll:[[35.175653,33.308192],[35.175533,33.308723],[35.175763,33.308787],[35.175864,33.308267]]},
+  {name:'Σπίτι 1, βόρειο, τμήμα 1 (Γιώργος, buildings_12)', type:'house', ll:[[35.175938,33.309552],[35.175808,33.309555],[35.17581,33.309704],[35.17594,33.309701]]},
+  {name:'Σπίτι 1, βόρειο, τμήμα 2 (Γιώργος, buildings_12)', type:'house', ll:[[35.175808,33.309555],[35.175739,33.309556],[35.175741,33.309685],[35.17581,33.309683]]},
+  {name:'Σπίτι 2 (Γιώργος, buildings_12)', type:'house', ll:[[35.175586,33.309613],[35.17557,33.309748],[35.175672,33.309765],[35.175687,33.30963]]},
+  {name:'Σπίτι 3, τμήμα 1 (Γιώργος, buildings_12)', type:'house', ll:[[35.175472,33.309841],[35.175481,33.309752],[35.175378,33.309736],[35.175368,33.309824]]},
+  {name:'Σπίτι 3, τμήμα 2 (Γιώργος, buildings_12)', type:'house', ll:[[35.175481,33.309752],[35.175496,33.309613],[35.17537,33.309593],[35.175355,33.309732]]},
+  {name:'Σπίτι 4, νότιο, τμήμα 1 (Γιώργος, buildings_12· κομμένο 2–3 m από τα δυτικά, για να μην πατά στον περιφερειακό δρόμο)', type:'house', ll:[[35.175062,33.30959],[35.175062,33.309785],[35.175238,33.309785],[35.175238,33.30959]]},
+  {name:'Σπίτι 4, νότιο, τμήμα 2 (Γιώργος, buildings_12· κομμένο 2–3 m από τα δυτικά, για να μην πατά στον περιφερειακό δρόμο)', type:'house', ll:[[35.17501,33.309712],[35.17501,33.309772],[35.175063,33.309772],[35.175063,33.309712]]}
 ];
 // κυματοειδής λαμαρίνα: αυλάκια γύρω από το τόξο, ραφές φύλλων, λεκέδες σκουριάς (1 πλακίδιο = 4 m)
 const QTEX=(()=>{const mk=f=>canvasTex(256,256,f);let s=3;const r=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -1265,7 +1282,7 @@ function buildQuonsets(){
     const [A,B]=e(0)>=e(1)?[pts[0],pts[1]]:[pts[1],pts[2]];
     const rot=Math.atan2(-(B[0]-A[0]),-(B[1]-A[1]));
     flattenUnder(pts,6);
-    b.g=b.type==='rooms'?buildRoomRow(len,wid,-Math.sin(rot)>0?1:-1):b.type==='barrack'?buildBarrack(len,wid,false):b.type==='kitchen'?buildKitchen(len,wid):b.type==='pitch'?buildPitch(len,wid):b.type==='hq'?buildHQ(len,wid,-Math.sin(rot)>0?1:-1):buildQuonset(len,wid); b.g=mergeGroup(b.g); b.g.rotation.y=rot; b.pts=pts; scene.add(b.g); b.x=cx; b.z=cz; b.len=len;
+    b.g=b.type==='rooms'?buildRoomRow(len,wid,-Math.sin(rot)>0?1:-1):b.type==='barrack'?buildBarrack(len,wid,false):b.type==='house'?buildBarrack(len,wid,false,true):b.type==='kitchen'?buildKitchen(len,wid):b.type==='pitch'?buildPitch(len,wid):b.type==='hq'?buildHQ(len,wid,-Math.sin(rot)>0?1:-1):buildQuonset(len,wid); b.g=mergeGroup(b.g); b.g.rotation.y=rot; b.pts=pts; scene.add(b.g); b.x=cx; b.z=cz; b.len=len;
   }
   applyExag();
 }
