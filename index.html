@@ -98,6 +98,14 @@ body.touch #mintog{min-height:40px!important;min-width:44px;font-size:18px}
 body.touch #read{left:calc(10px + env(safe-area-inset-left));right:auto;top:calc(76px + env(safe-area-inset-top));bottom:auto;max-width:calc(100vw - 20px);font-size:11.5px;padding:5px 9px}
 body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (max-height:500px){body.touch #ui{width:min(340px,calc(100vw - 40px))}.stick{width:108px;height:108px}#vbtns{bottom:calc(136px + env(safe-area-inset-bottom));gap:6px}#vbtns button{width:40px;height:40px}}
+/* Πυξίδα πάνω δεξιά: δείχνει προς τα πού κοιτάς */
+#compass{position:fixed;top:12px;right:12px;width:64px;height:64px;pointer-events:none;z-index:4;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+#compass svg{display:block;width:100%;height:100%;overflow:visible}
+#cdeg{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:4px;font:500 11.5px/1 "IBM Plex Sans Condensed",sans-serif;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap}
+body.touch #compass{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:56px;height:56px}
+body.touch.uiopen #compass{display:none}
+body.touch #ui.min{max-width:calc(100vw - 86px - env(safe-area-inset-right))} /* να μη σκεπάζει την πυξίδα */
+@media(max-width:440px){body:not(.touch) #compass{display:none}}
 /* Minecraft Bedrock: βέλη κάτω αριστερά, κουμπιά πτήσης κάτω δεξιά */
 #dpad{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:168px;height:168px;touch-action:none;-webkit-user-select:none;user-select:none}
 #dpad b{position:absolute;width:56px;height:56px;display:grid;place-items:center;font-size:20px;color:rgba(255,255,255,.9);background:rgba(14,18,20,.55);border:1px solid rgba(255,255,255,.28);border-radius:10px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);pointer-events:none}
@@ -170,6 +178,7 @@ body.touch #spd{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
   </div>
 </div>
 <div id="cross"></div><div id="spd"></div>
+<div id="compass" role="img" aria-label="Πυξίδα"><svg viewBox="-50 -50 100 100"></svg><span id="cdeg"></span></div>
 <div id="keys" aria-label="Πλήκτρα πλοήγησης"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>κίνηση</span><span><kbd>Space</kbd></span><span>άνοδος</span><span><kbd>Shift</kbd></span><span>κάθοδος</span><span><kbd>W</kbd><kbd>W</kbd></span><span>τρέξιμο</span><span>κλικ + ποντίκι</span><span>κοίταγμα γύρω</span><span><kbd>Esc</kbd></span><span>ελευθέρωση ποντικιού</span></div>
 <div id="read">Δείξε το έδαφος για συντεταγμένες</div>
 <div id="load">Φόρτωση εδάφους…</div>
@@ -989,7 +998,7 @@ function composeGround(img){
   const paths=ROADS.map(r=>{const p=new Path2D();const pts=r.utm||r.ll.map(([la,lo])=>ll2utm(la,lo,DEM.utm.zone));pts.forEach(([E,N],i)=>{const [x,y]=px(E,N);i?p.lineTo(x,y):p.moveTo(x,y);});p.closePath();return p;});
   g.lineJoin='round';
   for(const p of paths){g.strokeStyle='rgba(120,105,80,.55)';g.lineWidth=2.2*m;g.stroke(p);} // ρείθρα/άκρες
-  g.globalAlpha=0.75; for(const p of paths){g.fillStyle='#b9ab8c';g.fill(p);} g.globalAlpha=1;
+  g.globalAlpha=0.75; for(const p of paths){g.fillStyle='#857b65';g.fill(p);} g.globalAlpha=1;
   // κόκκοι χαλικιού
   // μάσκα: R = δρόμος (μαλακές άκρες), G = βλάστηση, B = φωτεινότητα (μακρο-παραλλαγή)
   const MW=1024, MH=Math.round(MW*H/W), mk=document.createElement('canvas'); mk.width=MW; mk.height=MH; const q=mk.getContext('2d',{willReadFrequently:true});
@@ -1098,7 +1107,7 @@ function naturalMaterial(mask){
       c*=mix(vec3(1.0),vec3(0.86,0.84,0.78),mk.g*0.5);        // βλάστηση: λίγο πιο σκούρο
       float rd=smoothstep(0.25,0.75,mk.r+(big-0.5)*0.35);
       vec3 gv=mix(texture2D(tGravel,w/2.2).rgb,texture2D(tGravel,w/7.7+0.5).rgb,0.35);
-      c=mix(c,mix(gv,so,0.25)*vec3(1.06,0.94,0.82),rd);                 // χωματόδρομοι: ανοιχτό μπεζ
+      c=mix(c,mix(gv,so,0.25)*vec3(1.06,0.94,0.82)*0.72,rd);            // χωματόδρομοι: πιο σκούροι (Γιώργος 17/12)
       c=mix(c,c*0.82,smoothstep(0.08,0.3,mk.r)*(1.0-rd));      // σκουρότερη άκρη δρόμου
       diffuseColor.rgb*=c;`);
   };
@@ -1679,6 +1688,20 @@ const lastCam=new Float32Array(16); let dirty=120, lastRender=0;
 const poke=()=>{dirty=Math.max(dirty,6);};
 for(const ev of['pointerdown','pointermove','wheel','keydown','keyup','input','change','click','resize','touchmove'])addEventListener(ev,poke,{passive:true,capture:true});
 THREE.DefaultLoadingManager.onLoad=()=>{dirty=Math.max(dirty,30);};
+// ---------- Πυξίδα: ο δίσκος γυρίζει ώστε η κορυφή να δείχνει την κατεύθυνση της κάμερας (-z = βορράς) ----------
+const updateCompass=(()=>{const NS='http://www.w3.org/2000/svg',svg=document.querySelector('#compass svg'),deg=document.getElementById('cdeg'),el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e;};
+  el('circle',{r:47,fill:'rgba(14,18,20,.58)',stroke:'rgba(255,255,255,.32)','stroke-width':1.2});
+  const dial=el('g',{}),lets=[];
+  for(let d=0;d<360;d+=15){const a=d*Math.PI/180,s=Math.sin(a),c=-Math.cos(a),r1=d%90?(d%45?41:38):36;el('line',{x1:s*44,y1:c*44,x2:s*r1,y2:c*r1,stroke:d===0?'#e5483c':'rgba(255,255,255,.7)','stroke-width':d%45?1:1.6},dial);}
+  for(const [t,d,col] of [['Β',0,'#ff5a4b'],['Α',90],['Ν',180],['Δ',270]]){const a=d*Math.PI/180,x=Math.sin(a)*25,y=-Math.cos(a)*25;
+    const tx=el('text',{x:0,y:0,'text-anchor':'middle','dominant-baseline':'central',fill:col||'rgba(255,255,255,.95)','font-size':d?14:17,'font-weight':700,'font-family':'"IBM Plex Sans Condensed",sans-serif'},dial);tx.textContent=t;lets.push([tx,x,y]);}
+  el('path',{d:'M0 -30 L-6 -50 L6 -50 Z',fill:'#fff',stroke:'rgba(0,0,0,.45)','stroke-width':1});
+  el('circle',{r:2.2,fill:'rgba(255,255,255,.8)'});
+  const NAMES=['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ'];let last=NaN;
+  return ()=>{const m=camera.matrixWorld.elements;let fx=-m[8],fz=-m[10];if(Math.hypot(fx,fz)<0.02){fx=m[4];fz=m[6];} // κοιτάς κατακόρυφα: πάρε το «πάνω» της κάμερας
+    const h=((Math.atan2(fx,-fz)*180/Math.PI)%360+360)%360;if(Math.abs(h-last)<0.15)return;last=h;
+    dial.setAttribute('transform',`rotate(${-h})`);for(const [tx,x,y] of lets)tx.setAttribute('transform',`translate(${x} ${y}) rotate(${h})`);
+    deg.textContent=`${Math.round(h)%360}° ${NAMES[Math.round(h/45)%8]}`;};})();
 renderer.setAnimationLoop(now=>{
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   if(tween){const u=Math.min(1,(now-tween.t0)/tween.dur),e=u<.5?4*u**3:1-(-2*u+2)**3/2;
@@ -1688,7 +1711,7 @@ renderer.setAnimationLoop(now=>{
   camera.updateMatrixWorld(); const me=camera.matrixWorld.elements; let moved=false; for(let i=0;i<16;i++)if(Math.abs(me[i]-lastCam[i])>1e-6){moved=true;break;}
   if(!moved&&!tween&&dirty<=0&&now-lastRender<1000)return;
   lastCam.set(me); dirty--; lastRender=now;
-  updateReadout(); updateLabels(); updateShadow();
+  updateReadout(); updateLabels(); updateShadow(); updateCompass();
   if(LOWQ)renderer.render(scene,camera); else composer.render();
 });
 </script>
