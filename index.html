@@ -192,13 +192,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------- Ρυθμίσεις δεδομένων: για αλλαγή DEM (π.χ. FABDEM) αλλάζει μόνο αυτό ----------
 const DEM = {
-  url: 'dem_camp_4m.png',   // PNG: R = high byte, G = low byte του 16-bit ύψους
+  url: 'dem_camp_4m.png?v=20261217',   // PNG: R = high byte, G = low byte του 16-bit ύψους
   w: 301, h: 311,              // στήλες × γραμμές (επέκταση 120 m Β και Ν για τη Σχολή Γρηγορίου)
   res: 4,                      // m ανά pixel (επαναδειγματοληψία από 30 m)
   min: 139.07, max: 186.48, // m (EGM2008) για 0 και 65535· στη Σχολή Γρηγορίου έχει αφαιρεθεί το σημερινό ερείπιο από το DSM
   utm: {zone: 36, west: 527400, north: 3893360} // κέντρο πρώτου pixel, EPSG:32636
 };
-const IMAGERY = {url: 's2_camp.jpg', padM: 5}; // η εικόνα καλύπτει 5 m επιπλέον σε κάθε πλευρά
+const IMAGERY = {url: 's2_camp.jpg?v=20261217', padM: 5}; // η εικόνα καλύπτει 5 m επιπλέον σε κάθε πλευρά
 const ROADS=[
   {name:'Δρόμος πύλης–εκκλησίας (Γιώργος)', ll:[[35.174973, 33.30868], [35.175043, 33.308659], [35.175369, 33.307827], [35.175473, 33.30769], [35.17555, 33.307653], [35.175655, 33.307634], [35.175907, 33.307698], [35.175999, 33.307371], [35.176072, 33.307149], [35.176188, 33.306735], [35.176317, 33.306304], [35.176381, 33.306035], [35.17646, 33.305743], [35.176613, 33.305612], [35.176699, 33.305429], [35.176793, 33.305233], [35.176861, 33.305113], [35.177047, 33.305115], [35.177045, 33.305217], [35.176898, 33.305201], [35.176786, 33.305314], [35.176714, 33.305496], [35.176666, 33.305617], [35.176565, 33.305714], [35.176473, 33.305834], [35.176376, 33.306269], [35.176276, 33.306671], [35.176006, 33.307602], [35.175991, 33.307755], [35.176021, 33.307908], [35.176008, 33.308042], [35.175984, 33.308165], [35.176113, 33.30839], [35.176034, 33.308887], [35.175951, 33.309394], [35.175844, 33.30938], [35.17592, 33.308978], [35.176043, 33.308465], [35.175927, 33.308272], [35.175949, 33.308031], [35.175966, 33.307854], [35.175916, 33.307773], [35.17578, 33.307723], [35.175635, 33.307706], [35.175477, 33.307773], [35.175401, 33.307916], [35.175282, 33.30817], [35.175186, 33.308417], [35.175107, 33.308634], [35.175098, 33.30871], [35.175909, 33.308911], [35.175885, 33.308972], [35.174971, 33.308744], [35.174973, 33.30868]]},
   {name:'Σύνδεση με εκκλησία', utm:[[527782.2,3892719.8],[527791.5,3892719.6],[527795,3892741],[527785,3892741]]},
@@ -366,8 +366,8 @@ function applyExag(){
 
 // ---------- Έδαφος γύρω από το στρατόπεδο (Copernicus GLO-30): δακτύλιος 8×8 km και μακρινό 48×42 km με τον Πενταδάκτυλο ----------
 // Χαμηλή λεπτομέρεια· σβήνει σταδιακά στην αχλή. Τα PNG: R = high byte, G = low byte, γραμμή 0 = βορράς.
-const SURR={ring:{url:'ring_dem.png',w:201,h:201,res:40,x0:-4000,z0:-4000,min:120.27,max:227.48},
-            far:{url:'far_dem.png',w:241,h:211,res:200,x0:-24000,z0:-28000,min:0,max:1004.58}, ready:false};
+const SURR={ring:{url:'ring_dem.png?v=20261217',w:201,h:201,res:40,x0:-4000,z0:-4000,min:120.27,max:227.48},
+            far:{url:'far_dem.png?v=20261217',w:241,h:211,res:200,x0:-24000,z0:-28000,min:0,max:1004.58}, ready:false};
 const yFar=h=>h<220?yOf(h):yOf(220)+(h-220);   // υπερβολή μόνο στα χαμηλά, τα βουνά σε πραγματική κλίμακα
 const hazeFog=`#ifdef USE_FOG
   float fS=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth), fC=1.0-exp(-vFogDepth*0.000048);
@@ -1070,7 +1070,7 @@ const at=(arr,x,z)=>{const i=Math.max(0,Math.min(GROUND.mw-1,Math.round((x+W/2)/
 function texLoad(url,rep){const t=new THREE.TextureLoader().load(url);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
 function naturalMaterial(mask){
   const mt=new THREE.CanvasTexture(mask); mt.colorSpace=THREE.NoColorSpace;
-  const U={tGrass:{value:texLoad('t_grass.jpg')},tSoil:{value:texLoad('t_soil.jpg')},tGravel:{value:texLoad('t_gravel.jpg')}};
+  const U={tGrass:{value:texLoad('t_grass.jpg?v=20261217')},tSoil:{value:texLoad('t_soil.jpg?v=20261217')},tGravel:{value:texLoad('t_gravel.jpg?v=20261217')}};
   const m=new THREE.MeshStandardMaterial({map:mt,roughness:0.97,metalness:0});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
