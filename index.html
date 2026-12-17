@@ -193,15 +193,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // ---------- Ρυθμίσεις δεδομένων: για αλλαγή DEM (π.χ. FABDEM) αλλάζει μόνο αυτό ----------
 const DEM = {
   url: 'dem_camp_4m.png',   // PNG: R = high byte, G = low byte του 16-bit ύψους
-  w: 301, h: 251,              // στήλες × γραμμές
+  w: 301, h: 311,              // στήλες × γραμμές (επέκταση 120 m Β και Ν για τη Σχολή Γρηγορίου)
   res: 4,                      // m ανά pixel (επαναδειγματοληψία από 30 m)
-  min: 140.67227, max: 185.86104, // m (EGM2008) για 0 και 65535
-  utm: {zone: 36, west: 527400, north: 3893240} // κέντρο πρώτου pixel, EPSG:32636
+  min: 139.07, max: 186.48, // m (EGM2008) για 0 και 65535· στη Σχολή Γρηγορίου έχει αφαιρεθεί το σημερινό ερείπιο από το DSM
+  utm: {zone: 36, west: 527400, north: 3893360} // κέντρο πρώτου pixel, EPSG:32636
 };
-const IMAGERY = {url: 's2_camp.jpg', padM: 5};
-// Ευρύτερο ανάγλυφο γύρω από το στρατόπεδο (Copernicus GLO-30, με καμπυλότητα γης): πλέγματα κεντραρισμένα στο κέντρο της σκηνής
-const FAR = {url:'dem_far_25m.png', n:321, half:4000, res:25, min:117.404, max:227.807};        // ±4 km, 25 m
-const HOR = {url:'dem_horizon_250m.png', n:241, half:30000, res:250, min:-141.265, max:1373.323}; // ±30 km, 250 m (Πενταδάκτυλος στα Β) // η εικόνα καλύπτει 5 m επιπλέον σε κάθε πλευρά
+const IMAGERY = {url: 's2_camp.jpg', padM: 5}; // η εικόνα καλύπτει 5 m επιπλέον σε κάθε πλευρά
 const ROADS=[
   {name:'Δρόμος πύλης–εκκλησίας (Γιώργος)', ll:[[35.174973, 33.30868], [35.175043, 33.308659], [35.175369, 33.307827], [35.175473, 33.30769], [35.17555, 33.307653], [35.175655, 33.307634], [35.175907, 33.307698], [35.175999, 33.307371], [35.176072, 33.307149], [35.176188, 33.306735], [35.176317, 33.306304], [35.176381, 33.306035], [35.17646, 33.305743], [35.176613, 33.305612], [35.176699, 33.305429], [35.176793, 33.305233], [35.176861, 33.305113], [35.177047, 33.305115], [35.177045, 33.305217], [35.176898, 33.305201], [35.176786, 33.305314], [35.176714, 33.305496], [35.176666, 33.305617], [35.176565, 33.305714], [35.176473, 33.305834], [35.176376, 33.306269], [35.176276, 33.306671], [35.176006, 33.307602], [35.175991, 33.307755], [35.176021, 33.307908], [35.176008, 33.308042], [35.175984, 33.308165], [35.176113, 33.30839], [35.176034, 33.308887], [35.175951, 33.309394], [35.175844, 33.30938], [35.17592, 33.308978], [35.176043, 33.308465], [35.175927, 33.308272], [35.175949, 33.308031], [35.175966, 33.307854], [35.175916, 33.307773], [35.17578, 33.307723], [35.175635, 33.307706], [35.175477, 33.307773], [35.175401, 33.307916], [35.175282, 33.30817], [35.175186, 33.308417], [35.175107, 33.308634], [35.175098, 33.30871], [35.175909, 33.308911], [35.175885, 33.308972], [35.174971, 33.308744], [35.174973, 33.30868]]},
   {name:'Σύνδεση με εκκλησία', utm:[[527782.2,3892719.8],[527791.5,3892719.6],[527795,3892741],[527785,3892741]]},
@@ -211,9 +208,8 @@ const ROADS=[
   {name:'Εσωτερικός δρόμος προς Β, στενότερος (Γιώργος)', ll:[[35.17618, 33.308397], [35.176282, 33.308437], [35.176444, 33.308493], [35.176657, 33.308573], [35.177225, 33.308786], [35.178134, 33.309131], [35.178338, 33.309204], [35.178344, 33.309175], [35.177799, 33.308971], [35.177467, 33.308852], [35.177141, 33.308729], [35.17692, 33.308648], [35.1767, 33.30856], [35.176564, 33.308502], [35.176368, 33.308428], [35.176192, 33.308354], [35.17618, 33.308397]]},
   {name:'Δρόμος από τον δρόμο πύλης–εκκλησίας, δυτικά και βόρεια των Nissen, προς τον εσωτερικό δρόμο Β (Γιώργος)', ll:[[35.176325, 33.306463], [35.176496, 33.306575], [35.177155, 33.306941], [35.177158, 33.307005], [35.17727, 33.307165], [35.177377, 33.307296], [35.177498, 33.307408], [35.177271, 33.308159], [35.177105, 33.308731], [35.177142, 33.308748], [35.177277, 33.308267], [35.177422, 33.307775], [35.177536, 33.307429], [35.177834, 33.307638], [35.177893, 33.30771], [35.177899, 33.308171], [35.178223, 33.308308], [35.178148, 33.308625], [35.178046, 33.30909], [35.178093, 33.309108], [35.178277, 33.308256], [35.178165, 33.308218], [35.177948, 33.308133], [35.177937, 33.307691], [35.177886, 33.307603], [35.177758, 33.307505], [35.177653, 33.307444], [35.177523, 33.30735], [35.177369, 33.307229], [35.177272, 33.307099], [35.17722, 33.306993], [35.177199, 33.306901], [35.17713, 33.306855], [35.176968, 33.306771], [35.176775, 33.30667], [35.176516, 33.306529], [35.176337, 33.306416], [35.176325, 33.306463]]},
   {name:'Δρομάκι παραπηγμάτων (Γιώργος)', ll:[[35.176702, 33.306698], [35.176239, 33.30835], [35.176305, 33.308371], [35.176752, 33.306717], [35.176702, 33.306698]]},
-  {name:'Δρομάκι νοτιοανατολικά, από τον περιφερειακό δρόμο (Γιώργος, street4)', ll:[[35.174823, 33.309581], [35.174605, 33.309626], [35.174456, 33.309664], [35.174282, 33.309744], [35.174184, 33.309827], [35.174043, 33.309919], [35.173805, 33.310003], [35.173627, 33.310086], [35.173421, 33.310248], [35.17336, 33.310348], [35.173348, 33.31044], [35.173381, 33.310575], [35.173456, 33.310651], [35.173497, 33.310697], [35.173531, 33.31074], [35.173554, 33.310792], [35.173571, 33.310866], [35.173579, 33.310946], [35.173576, 33.311007], [35.173571, 33.311047], [35.173566, 33.311067], [35.173648, 33.311108], [35.17366, 33.311045], [35.173658, 33.310915], [35.173637, 33.310791], [35.173574, 33.310704], [35.173524, 33.310651], [35.173494, 33.310624], [35.173452, 33.310553], [35.173434, 33.310495], [35.173435, 33.310428], [35.173455, 33.310314], [35.173565, 33.310216], [35.173692, 33.310135], [35.17384, 33.310066], [35.174021, 33.310001], [35.174128, 33.309958], [35.174362, 33.309777], [35.174575, 33.309699], [35.174819, 33.309643], [35.174823, 33.309581]]},
-  {name:'Αυλή εισόδου μπροστά στη στοά του Διοικητηρίου (με τον ιστό)', ll:[[35.175662, 33.308364], [35.175614, 33.308576], [35.175566, 33.30856], [35.175614, 33.308348], [35.175662, 33.308364]]},
-  {name:'Μονοπάτι από το Διοικητήριο νότια προς τον δρόμο πύλης–εκκλησίας', ll:[[35.175598, 33.308441], [35.175591, 33.308471], [35.175192, 33.308336], [35.175198, 33.308307], [35.175598, 33.308441]]}
+  {name:'Δρομάκι από την πύλη προς τη Σχολή Γρηγορίου (Γιώργος)', ll:[[35.174783, 33.309581], [35.174605, 33.309626], [35.174456, 33.309664], [35.174282, 33.309744], [35.174184, 33.309827], [35.174043, 33.309919], [35.173805, 33.310003], [35.173627, 33.310086], [35.173421, 33.310248], [35.17336, 33.310348], [35.173348, 33.31044], [35.173381, 33.310575], [35.173456, 33.310651], [35.173497, 33.310697], [35.173531, 33.31074], [35.173554, 33.310792], [35.173571, 33.310866], [35.173579, 33.310946], [35.173576, 33.311007], [35.173571, 33.311047], [35.173566, 33.311067], [35.173648, 33.311108], [35.17366, 33.311045], [35.173658, 33.310915], [35.173637, 33.310791], [35.173574, 33.310704], [35.173524, 33.310651], [35.173494, 33.310624], [35.173452, 33.310553], [35.173434, 33.310495], [35.173435, 33.310428], [35.173455, 33.310314], [35.173565, 33.310216], [35.173692, 33.310135], [35.17384, 33.310066], [35.174021, 33.310001], [35.174128, 33.309958], [35.174362, 33.309777], [35.174575, 33.309699], [35.174779, 33.309643], [35.174783, 33.309581]]},
+  {name:'Μονοπατάκι νότια του Διοικητηρίου, μπροστά από τη στοά, που στρίβει βόρεια στην ανατολική πλευρά (Γιώργος)', ll:[[35.175546, 33.308297], [35.175452, 33.308827], [35.175423, 33.30884], [35.175416, 33.308874], [35.175432, 33.308903], [35.175678, 33.308893], [35.175936, 33.30896], [35.175942, 33.308929], [35.175482, 33.308852], [35.175575, 33.308318], [35.175546, 33.308297]]}
 ];
 
 const SITES = [
@@ -222,7 +218,13 @@ const SITES = [
   {id:'gate', name:'Κύρια πύλη', note:'θέση από Γιώργο', lat:35.1749951730145, lon:33.30871428708579, color:0xffffff, only:true, off:9},
   {id:'kitchen', name:'Μαγειρεία', note:'θέση από Γιώργο', lat:35.178047, lon:33.30748, color:0xffffff, only:true, off:7},
   {id:'aspra', name:'Ύψωμα Άσπρα Χώματα', note:'θέση από Γιώργο', lat:35.17837, lon:33.30617, color:0xffffff, only:true, off:6},
-  {id:'hq', name:'Διοικητήριο', note:'θέση από Γιώργο', lat:35.175705, lon:33.30849, color:0xffffff, only:true, off:6}
+  {id:'hq', name:'Διοικητήριο', note:'θέση από Γιώργο', lat:35.175705, lon:33.30849, color:0xffffff, only:true, off:6},
+  {id:'hilla1', name:'Ύψωμα Α1', note:'κορυφή από EU-DEM/Copernicus κοντά στη θέση του Γιώργου', lat:35.17880, lon:33.30225, color:0xffffff, only:true, off:6},
+  {id:'hillb', name:'Ύψωμα Β', note:'θέση από Γιώργο', lat:35.175396671365775, lon:33.30369535274486, color:0xffffff, only:true, off:6},
+  {id:'sfageio', name:'Σφαγείο', note:'περίγραμμα από Γιώργο', lat:35.17643, lon:33.30267, color:0xffffff, only:true, off:7},
+  {id:'egate', name:'Ανατολική πύλη', note:'θέση και φωτογραφία από Γιώργο', lat:35.17593, lon:33.30937, color:0xffffff, only:true, off:9},
+  {id:'heroon', name:'Ηρώο', note:'θέση από Γιώργο· μορφή ενδεικτική', lat:35.17563, lon:33.30806, color:0xffffff, only:true, off:10},
+  {id:'grig', name:'Σχολή Γρηγορίου', note:'περίγραμμα από Γιώργο', lat:35.17325, lon:33.31155, color:0xffffff, only:true, off:20}
 ];
 
 // ---------- UTM <-> γεωγραφικές (WGS84) ----------
@@ -258,7 +260,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,LOWQ?1.5:2));
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.8;
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=LOWQ?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(45,1,0.5,80000);
+const camera=new THREE.PerspectiveCamera(45,1,0.5,30000);
 const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.495; controls.minDistance=8; controls.maxDistance=5000;
 
@@ -268,7 +270,7 @@ const sunLight=new THREE.DirectionalLight(0xfff3e0,3.2); sunLight.castShadow=tru
 sunLight.shadow.mapSize.setScalar(LOWQ?2048:4096); const sc=sunLight.shadow.camera; sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=100;sc.far=8000; sunLight.shadow.bias=-0.0004; sunLight.shadow.normalBias=2;
 scene.add(sunLight,sunLight.target);
 const hemi=new THREE.HemisphereLight(0xbcd6ff,0x6b5236,0.9); scene.add(hemi);
-scene.fog=new THREE.FogExp2(0xc9d6e0,0.0001); // αχλή: το στρατόπεδο καθαρό, ο Πενταδάκτυλος (~15–20 km) αχνός
+scene.fog=new THREE.FogExp2(0xc9d6e0,0.00032);
 // ---------- Γραφικά: φωτισμός περιβάλλοντος από τον ουρανό, σκιές που ακολουθούν την κάμερα, ambient occlusion, διόρθωση χρωμάτων ----------
 const SUN_DIR=new THREE.Vector3(0,1,0);
 const pmrem=new THREE.PMREMGenerator(renderer), envScene=new THREE.Scene(), envSky=new Sky(); envSky.scale.setScalar(1000); envSky.material.uniforms=sky.material.uniforms; envScene.add(envSky);
@@ -318,38 +320,6 @@ async function loadDEM(){
 }
 
 let terrain, skirt, mats={};
-async function loadGrid(G){const img=await loadImage(G.url);const cv=document.createElement('canvas');cv.width=cv.height=G.n;const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0);
-  const d=c.getImageData(0,0,G.n,G.n).data,o=new Float32Array(G.n*G.n);for(let k=0;k<o.length;k++)o[k]=G.min+((d[k*4]<<8)|d[k*4+1])/65535*(G.max-G.min);G.h=o;return G;}
-function gridH(G,x,z){const gx=Math.max(0,Math.min(G.n-1.001,(x+G.half)/G.res)),gz=Math.max(0,Math.min(G.n-1.001,(z+G.half)/G.res)),i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j,n=G.n,h=G.h;
-  return (h[j*n+i]*(1-fx)+h[j*n+i+1]*fx)*(1-fz)+(h[(j+1)*n+i]*(1-fx)+h[(j+1)*n+i+1]*fx)*fz;}
-let farMesh=null, horMesh=null, farTrees=null;
-function buildSurroundings(mat){
-  for(const G of[FAR,HOR]){const g=new THREE.PlaneGeometry(2*G.half,2*G.half,G.n-1,G.n-1);g.rotateX(-Math.PI/2);
-    const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.userData.noAO=true;scene.add(m);if(G===FAR)farMesh=m;else horMesh=m;}
-  // σκόρπια δέντρα/θάμνοι στο ευρύτερο έδαφος (χαμηλής λεπτομέρειας, κατά συστάδες)
-  let seed=91; const rr=()=>(seed=(seed*16807)%2147483647)/2147483647; const items=[];
-  for(let k=0;k<40000&&items.length<4500;k++){const x=(rr()-0.5)*2*FAR.half*0.98,z=(rr()-0.5)*2*FAR.half*0.98;
-    if(Math.abs(x)<W/2+15&&Math.abs(z)<H/2+15)continue;
-    const cl=Math.sin(x*0.004+1.3)*Math.sin(z*0.0035+0.4)+Math.sin(x*0.011-z*0.009)*0.5; if(rr()>0.25+0.45*Math.max(0,cl))continue;
-    items.push([x,z,rr()<0.25?5+rr()*6:1.6+rr()*2.2,rr()]);}
-  const geo=new THREE.IcosahedronGeometry(1,1); const mt=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
-  const T=new THREE.InstancedMesh(geo,mt,items.length); T.castShadow=false; T.receiveShadow=true; T.userData.noAO=true;
-  const col=new THREE.Color(); items.forEach((t,i)=>{col.setHSL(0.20+t[3]*0.07,0.32,0.16+t[3]*0.08);T.setColorAt(i,col);});
-  scene.add(T); farTrees={mesh:T,items};
-}
-function placeSurroundings(){
-  if(!farMesh)return;
-  const inR=(x,z,m)=>Math.abs(x)<W/2-m&&Math.abs(z)<H/2-m, onR=(x,z)=>Math.abs(x)<=W/2+0.01&&Math.abs(z)<=H/2+0.01;
-  {const p=farMesh.geometry.attributes.position;for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k);
-    let h=FAR.h[k]; if(onR(x,z))h=sampleH(Math.max(-W/2,Math.min(W/2,x)),Math.max(-H/2,Math.min(H/2,z)))-(inR(x,z,0.5)?1.2:0.05);
-    p.setY(k,yOf(h));}p.needsUpdate=true;farMesh.geometry.computeVertexNormals();farMesh.geometry.computeBoundingSphere();}
-  {const p=horMesh.geometry.attributes.position,F=FAR.half;for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k);
-    let h=HOR.h[k]; if(Math.abs(x)<=F+0.01&&Math.abs(z)<=F+0.01)h=gridH(FAR,x,z)-((Math.abs(x)<F-1&&Math.abs(z)<F-1)?25:0.3);
-    p.setY(k,yOf(h));}p.needsUpdate=true;horMesh.geometry.computeVertexNormals();horMesh.geometry.computeBoundingSphere();}
-  const o=new THREE.Object3D(); farTrees.items.forEach(([x,z,h,r],i)=>{const y=yOf(gridH(FAR,x,z));o.position.set(x,y+h*0.45,z);o.rotation.set(0,r*6.28,0);o.scale.set(h*0.55,h*0.5,h*0.55);o.updateMatrix();farTrees.mesh.setMatrixAt(i,o.matrix);});
-  farTrees.mesh.instanceMatrix.needsUpdate=true; farTrees.mesh.computeBoundingSphere();
-  if(terrain.userData.ground)terrain.userData.ground.position.y=yOf(HOR.min)-30;
-}
 function buildTerrain(tex){
   const g=new THREE.PlaneGeometry(W,H,DEM.w-1,DEM.h-1); g.rotateX(-Math.PI/2);
   // ύψη ως attribute για αλλαγή υπερβολής χωρίς ανακατασκευή
@@ -374,7 +344,7 @@ function buildTerrain(tex){
   // βάση/πλευρές για «μακέτα»
   skirt=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0x2a2622,roughness:1}));
   scene.add(skirt);
-  const ground=new THREE.Mesh(new THREE.CircleGeometry(90000,64).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x66503e,roughness:1}));
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(90000,64).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x8a7a62,roughness:1}));
   ground.position.y=-12; ground.receiveShadow=true; scene.add(ground); terrain.userData.ground=ground;
   applyExag();
 }
@@ -390,7 +360,84 @@ function applyExag(){
     pos.push(ax,ay,az, ax,bottom,az, bx,by,bz,  bx,by,bz, ax,bottom,az, bx,bottom,bz);}
   skirt.geometry.dispose(); skirt.geometry=new THREE.BufferGeometry(); skirt.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); skirt.geometry.computeVertexNormals();
   skirt.material.side=THREE.DoubleSide;
-  placeSites(); placeSurroundings();
+  placeSites();
+  if(SURR.ready)updateSurround();
+}
+
+// ---------- Έδαφος γύρω από το στρατόπεδο (Copernicus GLO-30): δακτύλιος 8×8 km και μακρινό 48×42 km με τον Πενταδάκτυλο ----------
+// Χαμηλή λεπτομέρεια· σβήνει σταδιακά στην αχλή. Τα PNG: R = high byte, G = low byte, γραμμή 0 = βορράς.
+const SURR={ring:{url:'ring_dem.png',w:201,h:201,res:40,x0:-4000,z0:-4000,min:120.27,max:227.48},
+            far:{url:'far_dem.png',w:241,h:211,res:200,x0:-24000,z0:-28000,min:0,max:1004.58}, ready:false};
+const yFar=h=>h<220?yOf(h):yOf(220)+(h-220);   // υπερβολή μόνο στα χαμηλά, τα βουνά σε πραγματική κλίμακα
+const hazeFog=`#ifdef USE_FOG
+  float fS=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth), fC=1.0-exp(-vFogDepth*0.000048);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,max(fC,fS*(1.0-smoothstep(1500.0,3500.0,vFogDepth))));
+#endif`;
+function withHaze(m){const prev=m.onBeforeCompile; m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r); sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',hazeFog);}; m.customProgramCacheKey=()=>'haze'+(m.vertexColors?'v':'n'); return m;}
+async function loadGrid(G){
+  const img=await loadImage(G.url), cv=document.createElement('canvas'); cv.width=G.w; cv.height=G.h;
+  const ctx=cv.getContext('2d',{willReadFrequently:true}); ctx.drawImage(img,0,0);
+  const d=ctx.getImageData(0,0,G.w,G.h).data; G.hts=new Float32Array(G.w*G.h);
+  for(let k=0;k<G.hts.length;k++)G.hts[k]=G.min+((d[k*4]<<8)|d[k*4+1])/65535*(G.max-G.min);
+}
+function gridGeo(G){const g=new THREE.PlaneGeometry((G.w-1)*G.res,(G.h-1)*G.res,G.w-1,G.h-1); g.rotateX(-Math.PI/2);
+  g.translate(G.x0+(G.w-1)*G.res/2,0,G.z0+(G.h-1)*G.res/2); return g;}
+function gridH(G,x,z){const gx=Math.max(0,Math.min(G.w-1.001,(x-G.x0)/G.res)), gz=Math.max(0,Math.min(G.h-1.001,(z-G.z0)/G.res));
+  const i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j,w=G.w,Y=G.y;
+  return (Y[j*w+i]*(1-fx)+Y[j*w+i+1]*fx)*(1-fz)+(Y[(j+1)*w+i]*(1-fx)+Y[(j+1)*w+i+1]*fx)*fz;}
+async function buildSurround(){
+  try{ await Promise.all([loadGrid(SURR.ring),loadGrid(SURR.far)]); }catch(e){console.warn('surround',e);return;}
+  const R=SURR.ring, F=SURR.far;
+  // δακτύλιος: ίδιο υλικό εδάφους με το στρατόπεδο (καφέ χώμα με μπαλώματα), ουδέτερη μάσκα
+  const mk=document.createElement('canvas'); mk.width=mk.height=1; const c2=mk.getContext('2d'); c2.fillStyle='rgb(0,0,120)'; c2.fillRect(0,0,1,1);
+  const rg=gridGeo(R); const uv=rg.attributes.uv; for(let k=0;k<uv.count;k++)uv.setXY(k,0.5,0.5);
+  R.mesh=new THREE.Mesh(rg,withHaze(naturalMaterial(mk))); R.mesh.receiveShadow=true; scene.add(R.mesh);
+  R.skirt=new THREE.Mesh(new THREE.BufferGeometry(),R.mesh.material); scene.add(R.skirt);
+  // μακρινό: χρώμα ανά υψόμετρο και κλίση (πεδιάδα καφέ, Πενταδάκτυλος γκριζοπράσινος με ασβεστόλιθο)
+  const fg=gridGeo(F); const col=new Float32Array(F.hts.length*3);
+  for(let j=0;j<F.h;j++)for(let i=0;i<F.w;i++){const k=j*F.w+i,h=F.hts[k];
+    const sl=Math.abs(F.hts[Math.min(k+1,F.hts.length-1)]-h)+Math.abs(F.hts[Math.min(k+F.w,F.hts.length-1)]-h);
+    const t=Math.min(1,Math.max(0,(h-250)/350)), r=Math.min(1,sl/120), n=0.92+0.16*Math.sin(i*1.7+j*2.3)*Math.sin(i*0.37-j*0.61);
+    const c=[1+(0.95-1)*t,1+(1.12-1)*t,1+(1.25-1)*t];               // πολλαπλασιαστής πάνω στο υλικό εδάφους
+    col[k*3]=(c[0]+(1.45-c[0])*r)*n; col[k*3+1]=(c[1]+(1.5-c[1])*r)*n; col[k*3+2]=(c[2]+(1.6-c[2])*r)*n;}
+  fg.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const fu=fg.attributes.uv; for(let k=0;k<fu.count;k++)fu.setXY(k,0.5,0.5);
+  const fm=naturalMaterial(mk); fm.vertexColors=true; F.mesh=new THREE.Mesh(fg,withHaze(fm)); scene.add(F.mesh);
+  if(terrain.userData.ground)terrain.userData.ground.position.y=yFar(0)-8;   // το επίπεδο «πάτωμα» κάτω από τη θάλασσα, για να μη φαίνεται
+  // σκόρπια δέντρα και θάμνοι στον δακτύλιο
+  const N=LOWQ?1500:3000, tg=new THREE.IcosahedronGeometry(1,1);
+  R.trees=new THREE.InstancedMesh(tg,withHaze(new THREE.MeshStandardMaterial({color:0x34402a,roughness:1,flatShading:true})),N);
+  const rr=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(91); R.tp=[];
+  while(R.tp.length<N){const x=(rr()*2-1)*3600, z=(rr()*2-1)*3600;
+    if(Math.abs(x)<W/2+40&&Math.abs(z)<H/2+40)continue;
+    const cl=Math.sin(x/170+1.3)*Math.sin(z/210-0.7)+Math.sin(x/53)*Math.sin(z/61)*0.5; if(cl<0.15&&rr()>0.25)continue; // συστάδες
+    R.tp.push([x,z,1.6+rr()*2.6,0.7+rr()*0.5,rr()*6.3]);}
+  R.trees.castShadow=true; R.trees.receiveShadow=true; scene.add(R.trees);
+  SURR.ready=true; updateSurround();
+  try{dirty=Math.max(dirty,30);}catch(_){}
+}
+function updateSurround(){
+  const R=SURR.ring, F=SURR.far, hw=W/2, hh=H/2;
+  // δακτύλιος: μέσα στο στρατόπεδο λίγο πιο χαμηλά (κρυμμένος), γύρω του ομαλή μετάβαση από τα ύψη του στρατοπέδου
+  const p=R.mesh.geometry.attributes.position; R.y=new Float32Array(p.count);
+  for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k),dx=Math.max(Math.abs(x)-hw,0),dz=Math.max(Math.abs(z)-hh,0),d=Math.hypot(dx,dz);
+    const hc=sampleH(Math.max(-hw,Math.min(hw,x)),Math.max(-hh,Math.min(hh,z)));
+    let y; if(d===0)y=yOf(hc)-1.5; else{const t=Math.min(1,d/300),s=t*t*(3-2*t); y=yFar(hc+(R.hts[k]-hc)*s);}
+    p.setY(k,y); R.y[k]=y;}
+  p.needsUpdate=true; R.mesh.geometry.computeVertexNormals(); R.mesh.geometry.computeBoundingSphere();
+  // πλευρές δακτυλίου προς τα κάτω (κλείνουν τα κενά με το μακρινό έδαφος)
+  const e=[],w=R.w,h=R.h; for(let i=0;i<w;i++)e.push(i); for(let j=1;j<h;j++)e.push(j*w+w-1); for(let i=w-2;i>=0;i--)e.push((h-1)*w+i); for(let j=h-2;j>=0;j--)e.push(j*w);
+  const sp=[]; for(let n=0;n<e.length-1;n++){const A=e[n],B=e[n+1],ax=p.getX(A),az=p.getZ(A),ay=p.getY(A),bx=p.getX(B),bz=p.getZ(B),by=p.getY(B);
+    sp.push(ax,ay,az,ax,ay-60,az,bx,by,bz, bx,by,bz,ax,ay-60,az,bx,by-60,bz);}
+  R.skirt.geometry.dispose(); R.skirt.geometry=new THREE.BufferGeometry(); R.skirt.geometry.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  R.skirt.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(sp.length/3*2).fill(0.5),2)); R.skirt.geometry.computeVertexNormals(); R.skirt.material.side=THREE.DoubleSide;
+  // μακρινό: κάτω από τον δακτύλιο βυθισμένο
+  const q=F.mesh.geometry.attributes.position, ex=R.x0+(R.w-1)*R.res-2*F.res;
+  for(let k=0;k<q.count;k++){const x=q.getX(k),z=q.getZ(k); let y=yFar(F.hts[k]); if(Math.abs(x)<ex&&Math.abs(z)<ex)y-=25; q.setY(k,y);}
+  q.needsUpdate=true; F.mesh.geometry.computeVertexNormals(); F.mesh.geometry.computeBoundingSphere();
+  // δέντρα πάνω στο έδαφος
+  const o=new THREE.Object3D(); R.y&&R.tp.forEach(([x,z,s,sy,r],i)=>{o.position.set(x,gridH(R,x,z)+s*sy*0.8,z);o.scale.set(s,s*sy*1.3,s);o.rotation.set(0,r,0);o.updateMatrix();R.trees.setMatrixAt(i,o.matrix);});
+  R.trees.instanceMatrix.needsUpdate=true; R.trees.computeBoundingSphere();
 }
 
 // ---------- Μοντέλα κτιρίων (από φωτογραφίες αναφοράς) ----------
@@ -645,10 +692,69 @@ function buildSentry(){
   return g;
 }
 
+// Ηρώο (θέση από Γιώργο· δεν υπάρχει φωτογραφία, η μορφή είναι τυπική για ελληνικό στρατόπεδο της εποχής):
+// πλακόστρωτο δάπεδο με ασβεστωμένο κράσπεδο, σκαλιά προς Ν, κλιμακωτό βάθρο, μαρμάρινη στήλη με σταυρό, πλάκα, στεφάνι, δύο ιστοί σημαίας
+function buildHeroon(){
+  const g=new THREE.Group(), mar=new THREE.MeshStandardMaterial({map:TEX.plaster,color:0xf1eee8,roughness:.45}), bronze=new THREE.MeshStandardMaterial({color:0x5b4a2e,roughness:.4,metalness:.7});
+  box(9.2,1.4,7.2,M.plinth,0,-1.3,0,g); box(9,0.12,7,M.conc,0,0,0,g);
+  for(const sx of[-1,1])box(0.25,0.18,7,M.white,sx*4.4,0.1,0,g); box(9,0.18,0.25,M.white,0,0.1,-3.4,g);
+  for(const sx of[-1,1])box(3.4,0.18,0.25,M.white,sx*2.8,0.1,3.4,g);                       // άνοιγμα εισόδου στη νότια πλευρά
+  for(let k=0;k<2;k++)box(2.2,0.15,0.4,M.conc,0,-0.15-k*0.15,3.7+k*0.4,g);                  // σκαλιά
+  box(3.4,0.45,2.4,mar,0,0.12,-1.4,g); box(2.6,0.45,1.8,mar,0,0.57,-1.4,g);                 // κλιμακωτό βάθρο
+  box(1.4,3.6,0.6,mar,0,1.02,-1.4,g); box(1.65,0.22,0.8,mar,0,4.62,-1.4,g);                // στήλη + γείσο
+  cross(1.3,mar,0,4.84,-1.4,g);
+  box(0.95,0.65,0.04,bronze,0,2.7,-1.08,g);                                                  // πλάκα με ονόματα
+  const wr=mesh(new THREE.TorusGeometry(0.42,0.11,8,20),new THREE.MeshStandardMaterial({color:0x3f5a2e,roughness:.9}),0,1.2,-0.4,g); wr.rotation.x=-0.25;   // στεφάνι
+  const fl=canvasTex(270,180,(c,w,h)=>{for(let i=0;i<9;i++){c.fillStyle=i%2?'#fff':'#0d5eaf';c.fillRect(0,i*h/9,w,h/9+1);}
+    c.fillStyle='#0d5eaf';c.fillRect(0,0,w*0.37,h*5/9);c.fillStyle='#fff';c.fillRect(w*0.37/2-h/18,0,h/9,h*5/9);c.fillRect(0,h*5/18-h/18,w*0.37,h/9);});
+  const fm=new THREE.MeshStandardMaterial({map:fl,roughness:.8,side:THREE.DoubleSide});
+  for(const sx of[-1,1]){mesh(new THREE.CylinderGeometry(0.05,0.08,8,8),M.metal,sx*3.6,4.1,-2.6,g); box(0.6,0.3,0.6,M.white,sx*3.6,0.1,-2.6,g);
+    const f=mesh(new THREE.PlaneGeometry(1.5,1.0),fm,sx*3.6+0.78,7.4,-2.6,g); f.castShadow=true;}
+  return g;}
+// Ανατολική πύλη (θέση και φωτογραφία εποχής από Γιώργο): λευκή τοξωτή επιγραφή πάνω από τον δρόμο,
+// σκούροι πεσσοί, φυλάκιο με κεραμοσκεπή μέσα δεξιά, φανοστάτης, φοίνικες στην είσοδο. Τοπικό −z = προς το στρατόπεδο.
+function buildArchGate(){
+  const g=new THREE.Group(), half=4.6, sy=3.1, A=half+0.35, Bo=3.5, T=1.05, D=0.3;
+  const pil=new THREE.MeshStandardMaterial({map:TEX.concrete,color:0x6b6a66,roughness:.9});
+  for(const s of[-1,1]){box(0.75,sy+0.25,0.75,pil,s*half,0,0,g); box(0.95,0.4,0.95,M.plinth,s*half,-0.3,0,g);}
+  box(0.5,0.7,0.03,M.white,half,1.7,0.39,g);                                                 // πινακίδα στον δεξιό πεσσό
+  // τοξωτή ταινία (ημιέλλειψη) με επιγραφή
+  const sh=new THREE.Shape(), N=48, Ai=A-T*0.85, Bi=Bo-T;
+  for(let i=0;i<=N;i++){const t=Math.PI*i/N;const x=-A*Math.cos(t),y=Bo*Math.sin(t);i?sh.lineTo(x,y):sh.moveTo(x,y);}
+  for(let i=N;i>=0;i--){const t=Math.PI*i/N;sh.lineTo(-Ai*Math.cos(t),Bi*Math.sin(t));}
+  const ag=new THREE.ExtrudeGeometry(sh,{depth:D,bevelEnabled:false}); ag.translate(0,0,-D/2);
+  const uv=ag.attributes.uv; for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+A)/(2*A),uv.getY(i)/Bo);
+  const txt=canvasTex(2048,800,(c,w,h)=>{c.fillStyle='#f1efe9';c.fillRect(0,0,w,h);
+    const X=x=>(x+A)/(2*A)*w, Y=y=>h-y/Bo*h;
+    const along=(str,r0,size,weight)=>{c.font=`${weight} ${size}px "IBM Plex Sans Condensed",Arial,sans-serif`;c.fillStyle='#1d2a38';c.textAlign='center';c.textBaseline='middle';
+      const ra=(Ai+(A-Ai)*r0), rb=(Bi+(Bo-Bi)*r0); let L=0; const ws=[...str].map(ch=>c.measureText(ch).width); const tot=ws.reduce((a,b)=>a+b,0)*1.06;
+      // μήκος τόξου σε pixels ανά ακτίνιο περίπου στην κορυφή
+      const pxPerRad=Math.hypot(ra*w/(2*A),rb*h/Bo); let t=Math.PI/2+tot/2/pxPerRad;   // από αριστερά (t>π/2, x<0) προς τα δεξιά
+      [...str].forEach((ch,i)=>{const dt=ws[i]*1.06/pxPerRad; t-=dt/2; const x=ra*Math.cos(t), y=rb*Math.sin(t);
+        const ang=Math.atan2(rb*Math.cos(t)*h/Bo, ra*Math.sin(t)*w/(2*A));
+        c.save();c.translate(X(x),Y(y));c.rotate(ang);c.fillText(ch,0,0);c.restore(); t-=dt/2;});};
+    along('ΣΤΡΑΤΟΠΕΔΟΝ',0.86,46,600); along('ΤΡΙΜ. ΕΛΛ. ΔΥΝ. ΚΥΠΡΟΥ',0.58,104,700); along('ΠΟΥΛΙΟΥ ΔΗΜ.',0.2,96,700);});
+  txt.wrapS=txt.wrapT=THREE.ClampToEdgeWrapping;
+  const am=new THREE.MeshStandardMaterial({map:txt,roughness:.7});
+  const arch=mesh(ag,[am,M.white],0,sy+0.25,0,g);
+  // φυλάκιο με κεραμοσκεπή (μέσα, δεξιά)
+  const gh=new THREE.Group(); gh.position.set(half+3.2,0,-3.5); g.add(gh);
+  box(2.6,0.5,2.4,M.plinth,0,-0.3,0,gh); box(2.4,2.6,2.2,M.bwall,0,0,0,gh);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(2.05,0.9,4,1),M.tile); roof.rotation.y=Math.PI/4; roof.position.y=3.05; roof.castShadow=true; gh.add(roof);
+  box(0.6,0.35,0.05,M.dark,0,1.8,1.11,gh); box(0.05,2.1,0.9,M.door,-1.21,0.05,0.3,gh);
+  // φανοστάτης
+  mesh(new THREE.CylinderGeometry(0.06,0.1,7.5,8),M.metal,half+1.4,3.75,-1.5,g);
+  const arm=mesh(new THREE.CylinderGeometry(0.04,0.04,1.4,6),M.metal,half+0.75,7.4,-1.5,g); arm.rotation.z=Math.PI/2;
+  box(0.45,0.15,0.25,M.lamp,half+0.1,7.25,-1.5,g);
+  // φοίνικες στην είσοδο, όπως στη φωτογραφία
+  for(const [x,z,h] of [[-6.2,-6,7.5],[-6.8,-13,8.5],[6.6,-9,8],[7.2,-16,7]]){const pm=buildPalm(h);pm.position.set(x,0,z);g.add(pm);}
+  return g;}
 const MODELS=[
   {id:'church', lat:35.17721393578928, lon:33.305329798517576, rot:0, build:buildChurch},
   {id:'gate', lat:35.1749951730145, lon:33.30871428708579, toward:[35.17590,33.30894], build:buildGate},
-  {id:'alley', lat:35.1749951730145, lon:33.30871428708579, toward:[35.17590,33.30894], build:len=>buildPalmAlley(len-6,8,10)}
+  {id:'alley', lat:35.1749951730145, lon:33.30871428708579, toward:[35.17590,33.30894], build:len=>buildPalmAlley(len-6,8,10)},
+  {id:'heroon', lat:35.17563, lon:33.30806, rot:0, build:buildHeroon},
+  {id:'egate', lat:35.17593, lon:33.30937, toward:[35.17603,33.30889], build:buildArchGate}
 ];
 function makeModels(){for(const o of MODELS){const [E,N]=ll2utm(o.lat,o.lon,DEM.utm.zone);[o.x,o.z]=toScene(E,N);let len=0;o.rot=o.rot||0;
   if(o.toward){const [E2,N2]=ll2utm(o.toward[0],o.toward[1],DEM.utm.zone);const [x2,z2]=toScene(E2,N2);const dx=x2-o.x,dz=z2-o.z;len=Math.hypot(dx,dz);o.rot=Math.atan2(-dx,-dz);o.dir=[dx/len,dz/len];o.len=len;}
@@ -696,7 +802,7 @@ function makeBuildingNumbers(){
 function placeSites(){
   if(!markers.length)return;
   for(const s of markers) s.grp.position.set(s.x,yOf(s.h),s.z);
-  placeModels(); if(VEG.length)placeVegetation(); placeFences(); placeHelipads(); placeBuildings(); placeQuonsets(); placeAttack();
+  placeModels(); if(VEG.length)placeVegetation(); placeFences(); placeHelipads(); placeBuildings(); placeQuonsets(); placeSchool(); placeAttack();
 }
 const v3=new THREE.Vector3();
 function updateLabels(){
@@ -733,11 +839,14 @@ const VIEWS=[
   {name:'Πύλη', f:()=>{const c=SITES[2],[ux,uz]=MODELS[2].dir;return {t:[c.x+ux*8,yOf(c.h)+3,c.z+uz*8],c:[c.x-ux*26-uz*10,yOf(c.h)+4,c.z-uz*26+ux*10]};}},
   {name:'Δεντροστοιχία', f:()=>{const c=SITES[2],a=MODELS[2],[ux,uz]=a.dir;return {t:[c.x+ux*90,yOf(sampleH(c.x+ux*90,c.z+uz*90))+3,c.z+uz*90],c:[c.x+ux*3,yOf(c.h)+1.8,c.z+uz*3]};}},
   {name:'Helipad', f:()=>{const h=HELIPADS[0];const y=yOf(sampleH(h.cx,h.cz));return {t:[h.cx,y,h.cz],c:[h.cx-35,y+28,h.cz+40]};}},
-  {name:'Επίθεση από Δ', f:()=>{const T=ATTACK.tanks;if(!T.length)return VIEWS[0].f();const x=T.reduce((a,t)=>a+t.x,0)/T.length,z=T.reduce((a,t)=>a+t.z,0)/T.length,y=yOf(sampleH(x,z));return {t:[x+70,y,z],c:[x-95,y+38,z+28]};}},
+  {name:'Δυτική Επίθεση', f:()=>{const T=ATTACK.tanks;if(!T.length)return VIEWS[0].f();const x=T.reduce((a,t)=>a+t.x,0)/T.length,z=T.reduce((a,t)=>a+t.z,0)/T.length,y=yOf(sampleH(x,z));return {t:[x+70,y,z],c:[x-95,y+38,z+28]};}},
+  {name:'Ανατολική πύλη', f:()=>{const o=MODELS.find(m=>m.id==='egate');const y=yOf(sampleH(o.x,o.z)),[ux,uz]=o.dir;return {t:[o.x,y+4,o.z],c:[o.x-ux*20+uz*5,y+6,o.z-uz*20-ux*5]};}},
+  {name:'Ηρώο', f:()=>{const o=MODELS.find(m=>m.id==='heroon');const y=yOf(sampleH(o.x,o.z));return {t:[o.x,y+2.5,o.z-1.4],c:[o.x+9,y+5,o.z+17]};}},
+  {name:'Σχολή Γρηγορίου', f:()=>{if(!SCHOOL.g)return VIEWS[0].f();const x=SCHOOL.x,z=SCHOOL.z,y=yOf(sampleH(x,z));return {t:[x-5,y+6,z],c:[x+150,y+34,z+62]};}},
   {name:'Στο έδαφος', f:()=>({t:[cam().x,cy()+2,cam().z],c:[cam().x+30,yOf(sampleH(cam().x+30,cam().z+260))+1.7,cam().z+260]})}
 ];
 let tween=null;
-if(location.search.includes('debug'))window.__dbg={goView,ll2s:(la,lo)=>toScene(...ll2utm(la,lo,DEM.utm.zone)),get Q(){return QUONSETS;},get B(){return BUILDINGS;},info:renderer.info,get N(){return NUMS.map(b=>({n:b.n,names:b.names}));},yOf:(...a)=>yOf(...a),sampleH:(...a)=>sampleH(...a)};
+if(location.search.includes('debug'))window.__dbg={goView,get S(){return SCHOOL;},get Q(){return QUONSETS;},get B(){return BUILDINGS;},info:renderer.info,get N(){return NUMS.map(b=>({n:b.n,names:b.names}));},yOf:(...a)=>yOf(...a),sampleH:(...a)=>sampleH(...a)};
 function goView(v){
   const {t,c}=v.f(); const d=new THREE.Vector3(); camera.getWorldDirection(d); vel.set(0,0,0);
   tween={t0:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1600,fromC:camera.position.clone(),fromT:camera.position.clone().addScaledVector(d,80),toC:new THREE.Vector3(...c),toT:new THREE.Vector3(...t)};
@@ -901,13 +1010,13 @@ function composeGround(img){
 const GROUND={};
 // Συρματόπλεγμα: εσωτερική άκρη του περιφερειακού δρόμου, μετατοπισμένη προς το στρατόπεδο
 const FENCES=[{name:'Συρματόπλεγμα: πλήρης περίμετρος', inside:[35.1772,33.3075], offset:2.5, ll:[[35.17578, 33.30349], [35.175744, 33.30445], [35.175683, 33.305099], [35.175558, 33.305609], [35.175433, 33.305783], [35.175249, 33.305861], [35.17516, 33.30585], [35.175116, 33.306467], [35.175051, 33.307411], [35.174996, 33.307953], [35.174937, 33.308675], [35.174875, 33.309455], [35.175263, 33.309434], [35.175746, 33.309407], [35.176128, 33.30938], [35.176606, 33.309455], [35.176913, 33.309595], [35.177454, 33.310053], [35.177796, 33.310391], [35.178325, 33.310847], [35.178667, 33.311091], [35.178686, 33.310879], [35.178649, 33.310737], [35.178669, 33.31056], [35.178724, 33.310035], [35.178778, 33.309656], [35.178827, 33.309388], [35.178814, 33.309112], [35.178743, 33.308884], [35.178805, 33.308594], [35.178954, 33.308374], [35.179213, 33.307999], [35.179357, 33.307733], [35.179489, 33.307409], [35.179605, 33.307081], [35.179598, 33.306786], [35.179609, 33.306566], [35.179548, 33.306357], [35.179397, 33.305992], [35.179397, 33.305705], [35.179368, 33.305335], [35.179318, 33.305086], [35.179296, 33.304909], [35.17927, 33.304855], [35.179092, 33.30482], [35.178947, 33.30482], [35.178754, 33.304767], [35.178583, 33.304469], [35.178483, 33.304354], [35.17839, 33.304289], [35.178261, 33.30426], [35.177823, 33.304265], [35.177636, 33.304276], [35.177417, 33.304281], [35.177154, 33.304166], [35.176965, 33.304056], [35.176711, 33.303943], [35.176305, 33.303635], [35.176119, 33.303469], [35.17604, 33.303436], [35.175915, 33.303452], [35.17578, 33.30349]],
-  gaps:[{lat:35.1749951730145,lon:33.30871428708579,r:13,gate:true}]}];
+  gaps:[{lat:35.1749951730145,lon:33.30871428708579,r:13,gate:true},{lat:35.17593,lon:33.30937,r:14,gate:true,id:'egate'}]}];
 function buildFences(){
   const posts=[], wires=[]; let inPt=[0,0];
   for(const f of FENCES){
     const [iE,iN]=ll2utm(f.inside[0],f.inside[1],DEM.utm.zone), [ix,iz]=toScene(iE,iN); inPt=[ix,iz];
     const pts=f.ll.map(([la,lo])=>toScene(...ll2utm(la,lo,DEM.utm.zone)));
-    const gaps=f.gaps.map(g=>{const [x,z]=toScene(...ll2utm(g.lat,g.lon,DEM.utm.zone));return {x,z,r:g.r,gate:g.gate};});
+    const gaps=f.gaps.map(g=>{const [x,z]=toScene(...ll2utm(g.lat,g.lon,DEM.utm.zone));return {x,z,r:g.r,gate:g.gate,id:g.id};});
     // μετατόπιση κάθε κορυφής προς το εσωτερικό
     const N=pts.length, closed=N>3&&Math.hypot(pts[0][0]-pts[N-1][0],pts[0][1]-pts[N-1][1])<0.5; // κλειστός βρόχος: η γωνία παίρνει και τις δύο πλευρές
     const off=pts.map((p,k)=>{const a=closed&&k===0?pts[N-2]:pts[Math.max(0,k-1)],b=closed&&k===N-1?pts[1]:pts[Math.min(N-1,k+1)];let nx=-(b[1]-a[1]),nz=b[0]-a[0];const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;
@@ -915,9 +1024,12 @@ function buildFences(){
     // άκρα στην πύλη: φυλάκιο (δυτικά) και ανατολική κολόνα, σε συντεταγμένες σκηνής
     const gm=MODELS.find(o=>o.id==='gate'), toW=(lx,lz)=>[gm.x+lx*Math.cos(gm.rot)+lz*Math.sin(gm.rot), gm.z-lx*Math.sin(gm.rot)+lz*Math.cos(gm.rot)];
     const gateEnds=[toScene(...ll2utm(35.17499,33.30861,DEM.utm.zone)),toW(3.95,0)]; // δυτικό άκρο: αριστερή πλευρά σκοπιάς (σημείο Γιώργου)
-    const nearestEnd=(x,z)=>gateEnds.reduce((a,b)=>Math.hypot(a[0]-x,a[1]-z)<Math.hypot(b[0]-x,b[1]-z)?a:b);
+    // ανατολική πύλη: τα άκρα του συρματοπλέγματος στις δύο κολόνες της
+    const eg=MODELS.find(o=>o.id==='egate'), egEnds=eg?[-1,1].map(s=>[eg.x+s*4.6*Math.cos(eg.rot),eg.z-s*4.6*Math.sin(eg.rot)]):[];
+    let curGate=null;
+    const nearestEnd=(x,z)=>(curGate&&curGate.id==='egate'?egEnds:gateEnds).reduce((a,b)=>Math.hypot(a[0]-x,a[1]-z)<Math.hypot(b[0]-x,b[1]-z)?a:b);
     let run=[], afterGate=false; const w0=wires.length;
-    const flush=g=>{if(g&&g.gate&&run.length){run.push(nearestEnd(...run[run.length-1]));}if(run.length>1)wires.push(run);run=[];afterGate=!!(g&&g.gate);};
+    const flush=g=>{if(g&&g.gate)curGate=g;if(g&&g.gate&&run.length){run.push(nearestEnd(...run[run.length-1]));}if(run.length>1)wires.push(run);run=[];afterGate=!!(g&&g.gate);};
     for(let k=0;k<off.length-1;k++){const [ax,az]=off[k],[bx,bz]=off[k+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/3));
       for(let t=0;t<n;t++){const x=ax+(bx-ax)*t/n,z=az+(bz-az)*t/n;
         const g=gaps.find(g=>Math.hypot(x-g.x,z-g.z)<g.r);
@@ -962,37 +1074,31 @@ function naturalMaterial(mask){
   const m=new THREE.MeshStandardMaterial({map:mt,roughness:0.97,metalness:0});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP; uniform sampler2D tGrass,tSoil,tGravel;\nfloat hh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hh2(i),hh2(i+vec2(1,0)),f.x),mix(hh2(i+vec2(0,1)),hh2(i+vec2(1,1)),f.x),f.y);}\nfloat fbm(vec2 p){float a=0.0,m=0.5;for(int i=0;i<4;i++){a+=m*vn(p);p=p*2.03+vec2(17.1,9.3);m*=0.5;}return a/0.9375;}')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP; uniform sampler2D tGrass,tSoil,tGravel;')
     .replace('#include <map_fragment>',`
-      #define pale0() vec3(0.62,0.53,0.43)
       vec4 mk=texture2D(map,vMapUv); vec2 w=vWP.xz;
       float big=texture2D(tSoil,w/173.0+0.31).r, mid=texture2D(tGrass,w/61.0+0.7).g;
       vec3 gr=mix(texture2D(tGrass,w/5.3).rgb,texture2D(tGrass,w/17.0+0.43).rgb,0.45);
       vec3 so=mix(texture2D(tSoil,w/6.1).rgb,texture2D(tSoil,w/23.0+0.2).rgb,0.4);
       float bare=smoothstep(0.45,0.8,mk.b*0.75+big*0.55);
       vec3 c=mix(gr,so,bare);
-      c*=mix(vec3(1.0),vec3(0.80,0.78,0.70),mk.g*0.5);        // βλάστηση: λίγο πιο σκούρο
-      c*=0.85+0.3*mid;
-      { // κοκκινόχωμα (terra rossa) με ποικιλία: ώχρα, γκριζοκάφετο ξερό χορτάρι, ασβεστώδη μπαλώματα, ξερά θαμνάκια (φωτογραφίες Γιώργου)
-        float L=dot(c,vec3(0.3,0.59,0.11)), sh=0.6+0.8*L;
-        float n1=fbm(w/38.0), n2=fbm(w/85.0+31.0), n3=fbm(w/160.0+77.0), n4=fbm(w/22.0+5.0), n5=fbm(w/55.0+123.0);
-        vec3 maroon=vec3(0.38,0.245,0.165), rust=vec3(0.52,0.355,0.225), ochre=vec3(0.58,0.46,0.31), tan=vec3(0.60,0.53,0.43), greyb=vec3(0.46,0.41,0.36), pale=vec3(0.74,0.67,0.57);
-        vec3 soil=mix(maroon,rust,smoothstep(0.3,0.7,n1));
-        soil=mix(soil,ochre,smoothstep(0.58,0.74,n2)*0.6);                          // ωχροκίτρινα σημεία
-        soil=mix(soil,greyb,smoothstep(0.6,0.75,n3)*0.55);              // γκριζωπό ξερό χορτάρι
-        soil=mix(soil,tan,smoothstep(0.64,0.78,n4)*0.35);                           // μπεζ σκόνη
-        float fine=texture2D(tSoil,w/9.0+0.6).r, grain=dot(texture2D(tSoil,w/2.4+0.37).rgb,vec3(0.33)); soil*=(0.8+0.4*fine)*(0.72+0.56*grain);
-        float chalk=max(smoothstep(0.68,0.8,n5),smoothstep(0.7,0.92,mk.b*0.5+big*0.5))*smoothstep(0.35,0.55,n4);
-        soil=mix(soil,pale,chalk*0.7);                                                // ασβεστώδη μπαλώματα
-        float streak=smoothstep(0.82,0.95,texture2D(tGravel,vec2(w.x*0.35+w.y*0.12,w.y*0.04-w.x*0.02)/3.0).r);
-        soil=mix(soil,pale*0.95,streak*0.25);                                         // ανοιχτόχρωμες γραμμές/ίχνη
-        c=soil*sh;
-        float scrub=smoothstep(0.58,0.78,texture2D(tGrass,w/2.7+0.11).g)*(1.0-chalk*0.6);
-        c=mix(c,c*vec3(0.62,0.55,0.48),scrub*0.45);                 // ξερά θαμνάκια/χαμόκλαδα
-      }
+      float L=dot(c,vec3(0.3,0.59,0.11));
+      // κοκκινόχωμα με αραιά ξερά χόρτα και ανοιχτόχρωμα ασβεστώδη μπαλώματα (φωτογραφίες Γιώργου)
+      // θόρυβος σε τρεις κλίμακες για ποικιλία χρωμάτων
+      float n1=texture2D(tSoil,w/97.0+0.13).g, n2=texture2D(tGrass,w/41.0+0.57).r, n3=texture2D(tSoil,w/13.0+0.71).b;
+      float z1=smoothstep(0.44,0.56,n1), z2=smoothstep(0.46,0.58,n2);
+      vec3 deep=vec3(0.33,0.21,0.15), brick=vec3(0.45,0.29,0.19), brown=vec3(0.42,0.33,0.24), ochre=vec3(0.55,0.43,0.29), olive=vec3(0.40,0.37,0.28); // καφέ χώμα με ελαφρά κόκκινη απόχρωση
+      vec3 base=mix(mix(deep,brick,z1),mix(brown,ochre,z1),z2*0.75)*vec3(1.05,1.0,0.9);
+      base=mix(base,olive,smoothstep(0.5,0.62,n3*0.6+mid*0.5)*0.6);        // ξεραμένα χόρτα, γκριζοπράσινα
+      vec3 red=base*(0.6+1.0*L)*(0.7+0.6*n3);
+      vec3 pale=mix(vec3(0.82,0.74,0.64),vec3(0.86,0.80,0.70),n3)*(0.72+0.5*L);
+      float pz=smoothstep(0.6,0.72,big*0.7+mk.b*0.3+(n2-0.5)*0.5+(n3-0.5)*0.25);
+      c=mix(red,pale,pz*0.85);
+      c=mix(c,c*vec3(1.1,0.98,0.84),smoothstep(0.55,0.75,texture2D(tGrass,w/3.1).g)*0.35); // ξερά χόρτα
+      c*=mix(vec3(1.0),vec3(0.86,0.84,0.78),mk.g*0.5);        // βλάστηση: λίγο πιο σκούρο
       float rd=smoothstep(0.25,0.75,mk.r+(big-0.5)*0.35);
       vec3 gv=mix(texture2D(tGravel,w/2.2).rgb,texture2D(tGravel,w/7.7+0.5).rgb,0.35);
-      c=mix(c,mix(gv*vec3(0.62,0.55,0.47),pale0(),0.4),rd);
+      c=mix(c,mix(gv,so,0.25)*vec3(1.06,0.94,0.82),rd);                 // χωματόδρομοι: ανοιχτό μπεζ
       c=mix(c,c*0.82,smoothstep(0.08,0.3,mk.r)*(1.0-rd));      // σκουρότερη άκρη δρόμου
       diffuseColor.rgb*=c;`);
   };
@@ -1041,29 +1147,21 @@ function placeHelipads(){for(const h of HELIPADS){if(!h.g)continue;const top=Mat
 
 // ---------- Κτίρια από περιγράμματα (GeoJSON Γιώργου) ----------
 const BUILDINGS=[
-  {name:'Κτίριο 1 (μακρόστενο, χρήση άγνωστη)', num:29, type:'barrack', ll:[[35.175852,33.305218],[35.176158,33.305415],[35.176206,33.305307],[35.175899,33.305109]], yard:'south'}
+  {name:'Κτίριο 1 (μακρόστενο, χρήση άγνωστη)', num:29, type:'barrack', ll:[[35.175852,33.305218],[35.176158,33.305415],[35.176206,33.305307],[35.175899,33.305109]], yard:'south'},
+  {name:'Σφαγείο (νότιο κτίριο)', type:'barrack', ll:[[35.176296,33.302509],[35.17623,33.302707],[35.176326,33.302746],[35.176381,33.302546]]},
+  {name:'Σφαγείο (βόρειο κτίριο)', type:'barrack', ll:[[35.176389,33.302548],[35.176335,33.302749],[35.176561,33.302851],[35.17662,33.302643]]}
 ];
-function buildBarrack(len,wid,yard,tile){
-  const g=new THREE.Group(), H=tile?2.9:3.3, T=wid/2-0.15;                 // T: εξωτερική επιφάνεια τοίχου (μακριές πλευρές)
+function buildBarrack(len,wid,yard){
+  const g=new THREE.Group(), H=3.3, T=wid/2-0.15;                 // T: εξωτερική επιφάνεια τοίχου (μακριές πλευρές)
   box(wid+0.1,0.6,len+0.1,M.plinth,0,-0.32,0,g);                   // σοβατεπί/βάση
   box(wid-0.3,H,len-0.3,M.bwall,0,0.25,0,g);                       // τοίχοι
-  if(tile){                                                         // σπίτι χωριού: δίρριχτη κεραμοσκεπή, αετώματα από σοβά
-    const ov=0.45, hw=wid/2+ov, rh=Math.min(2.4,wid*0.22), sl=Math.hypot(hw,rh), a=Math.atan2(rh,hw);
-    box(wid-0.2,0.18,len-0.2,M.conc,0,H+0.2,0,g);
-    for(const sx of[-1,1]){const r=box(sl+0.05,0.14,len+0.7,M.tile,0,0,0,g); r.position.set(sx*hw/2,H+0.38+rh/2-0.07,0); r.rotation.z=-sx*a;
-      box(0.06,0.22,len+0.7,M.frame,sx*(hw-0.02),H+0.3,0,g);}       // σανίδα γείσου
-    const gs=new THREE.Shape([new THREE.Vector2(-wid/2+0.15,0),new THREE.Vector2(wid/2-0.15,0),new THREE.Vector2(0,rh*(wid/2-0.15)/hw)]);
-    for(const sz of[-1,1]){const m=mesh(new THREE.ShapeGeometry(gs),M.bwall,0,H+0.38,sz*(len/2-0.15),g); if(sz<0)m.rotation.y=Math.PI;}
-    box(0.22,0.2,len+0.75,M.tile,0,H+0.38+rh-0.02,0,g);              // κορφιάς
-  } else {
   box(wid+0.6,0.22,len+0.6,M.conc,0,H+0.25,0,g);                   // πλάκα οροφής με προεξοχή
   box(wid-0.1,0.05,len-0.1,M.tar,0,H+0.47,0,g);                    // πισσόχαρτο στην ταράτσα
   for(const sx of[-1,1]){box(0.2,0.48,len+0.6,M.conc,sx*(wid/2+0.2),H+0.47,0,g);box(0.3,0.07,len+0.7,M.coping,sx*(wid/2+0.2),H+0.95,0,g);} // στηθαίο + κορωνίδα
   for(const sz of[-1,1]){box(wid+0.6,0.48,0.2,M.conc,0,H+0.47,sz*(len/2+0.2),g);box(wid+0.7,0.07,0.3,M.coping,0,H+0.95,sz*(len/2+0.2),g);}
-  }
   // υδρορροές: σωλήνες στις γωνίες και στόμια στο στηθαίο
   const pg=new THREE.CylinderGeometry(0.055,0.055,H+0.5,8);
-  if(!tile)for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){mesh(pg,M.pipe,sx*(wid/2+0.02),(H+0.5)/2-0.05,sz*(len/2-0.5),g);
+  for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){mesh(pg,M.pipe,sx*(wid/2+0.02),(H+0.5)/2-0.05,sz*(len/2-0.5),g);
     const sp=new THREE.CylinderGeometry(0.06,0.06,0.5,8);sp.rotateZ(Math.PI/2);mesh(sp,M.pipe,sx*(wid/2+0.2),H+0.55,sz*(len/2-0.5),g);}
   const win=(x,z,sx,ww,wh,y0,shut)=>{                               // παράθυρο στη μακριά πλευρά sx
     const o=x+sx*0.02;
@@ -1140,6 +1238,12 @@ const QUONSETS=[
   {name:'Κτίριο νοτιοδυτικά (~30×10 m) (Γιώργος, buildings_10)', num:17, type:'barrack', ll:[[35.176486,33.306461],[35.176731,33.306594],[35.176769,33.306494],[35.176525,33.306354]]},
   {name:'Κτίριο κοντά στο Διοικητήριο, δυτικό 1 (~28×12 m) (Γιώργος, buildings_11)', num:31, type:'barrack', ll:[[35.17583,33.307496],[35.175593,33.307397],[35.175554,33.307524],[35.175793,33.307624]]},
   {name:'Μικρό κτίριο κοντά στο Διοικητήριο (~9×9 m) (Γιώργος, buildings_11)', num:33, type:'barrack', ll:[[35.175432,33.307406],[35.175352,33.307376],[35.175328,33.307471],[35.175396,33.307511]]},
+  {name:'Σπίτι ανατολικά του στρατοπέδου, βόρειο (Γιώργος, buildings_12)', num:34, type:'barrack', ll:[[35.175939,33.309552],[35.175738,33.309556],[35.175742,33.309686],[35.17594,33.309686]]},
+  {name:'Ταβέρνα / σπίτι ανατολικά του στρατοπέδου (Γιώργος, buildings_12)', num:35, type:'barrack', ll:[[35.175688,33.309635],[35.175586,33.309609],[35.17557,33.309748],[35.17567,33.309765]]},
+  {name:'Σπίτι ανατολικά του στρατοπέδου, μεσαίο (Γιώργος, buildings_12)', num:36, type:'barrack', ll:[[35.175496,33.309617],[35.175377,33.30959],[35.175349,33.309731],[35.175481,33.309757]]},
+  {name:'Σπίτι ανατολικά του στρατοπέδου, μεσαίο, προέκταση (Γιώργος, buildings_12)', num:36, type:'barrack', ll:[[35.175481,33.309757],[35.175379,33.309737],[35.175367,33.309825],[35.175472,33.309839]]},
+  {name:'Σπίτι ανατολικά του στρατοπέδου, νότιο (Γιώργος, buildings_12· μετατοπισμένο ~8.5 m ανατολικά για να μην πατά στον περιφερειακό δρόμο)', num:37, type:'barrack', ll:[[35.175248,33.309592],[35.175061,33.30959],[35.175063,33.309879],[35.175231,33.309875]]},
+  {name:'Σπίτι ανατολικά του στρατοπέδου, νότιο, προέκταση (Γιώργος, buildings_12)', num:37, type:'barrack', ll:[[35.175063,33.3098],[35.175007,33.309807],[35.175007,33.30987],[35.175063,33.30987]]},
   {name:'Κτίριο κοντά στο Διοικητήριο, δυτικό 2 (~29×10 m) (Γιώργος, buildings_11)', num:30, type:'barrack', ll:[[35.17583,33.307155],[35.175581,33.307045],[35.17555,33.307158],[35.175799,33.307259]]},
   {name:'Κτίριο σε σχήμα Γ δίπλα στο Κτίριο 1, τμήμα 1 (Γιώργος, buildings_11)', num:23, type:'barrack', ll:[[35.176262,33.305409],[35.176456,33.305493],[35.176473,33.305436],[35.176279,33.305351]]},
   {name:'Κτίριο σε σχήμα Γ δίπλα στο Κτίριο 1, τμήμα 2 (Γιώργος, buildings_11)', num:23, type:'barrack', ll:[[35.176454,33.305492],[35.176514,33.305518],[35.176548,33.305401],[35.176489,33.305375]]},
@@ -1157,14 +1261,7 @@ const QUONSETS=[
   {name:'Ισόγειο κτίριο (χρήση άγνωστη), τμήμα 2 (Γιώργος)', num:11, type:'barrack', ll:[[35.177567,33.308038],[35.177693,33.308094],[35.177717,33.308014],[35.177591,33.307958]]},
   {name:'Γήπεδο ποδοσφαίρου (θέση από Γιώργο)', type:'pitch', ll:[[35.177541,33.309005],[35.177326,33.309812],[35.178238,33.310204],[35.178436,33.309455]]},
   {name:'Μικρό κτίριο ~20×9 m (χρήση άγνωστη)', num:12, type:'barrack', ll:[[35.177974,33.308836],[35.177798,33.308761],[35.177774,33.308854],[35.177956,33.308924]]},
-  {name:'Διοικητήριο (θέση από Γιώργο)', num:32, type:'hq', ll:[[35.175653,33.308192],[35.175533,33.308723],[35.175763,33.308787],[35.175864,33.308267]]},
-  {name:'Σπίτι 1, βόρειο, τμήμα 1 (Γιώργος, buildings_12)', type:'house', ll:[[35.175938,33.309552],[35.175808,33.309555],[35.17581,33.309704],[35.17594,33.309701]]},
-  {name:'Σπίτι 1, βόρειο, τμήμα 2 (Γιώργος, buildings_12)', type:'house', ll:[[35.175808,33.309555],[35.175739,33.309556],[35.175741,33.309685],[35.17581,33.309683]]},
-  {name:'Σπίτι 2 (Γιώργος, buildings_12)', type:'house', ll:[[35.175586,33.309613],[35.17557,33.309748],[35.175672,33.309765],[35.175687,33.30963]]},
-  {name:'Σπίτι 3, τμήμα 1 (Γιώργος, buildings_12)', type:'house', ll:[[35.175472,33.309841],[35.175481,33.309752],[35.175378,33.309736],[35.175368,33.309824]]},
-  {name:'Σπίτι 3, τμήμα 2 (Γιώργος, buildings_12)', type:'house', ll:[[35.175481,33.309752],[35.175496,33.309613],[35.17537,33.309593],[35.175355,33.309732]]},
-  {name:'Σπίτι 4, νότιο, τμήμα 1 (Γιώργος, buildings_12· κομμένο 2–3 m από τα δυτικά, για να μην πατά στον περιφερειακό δρόμο)', type:'house', ll:[[35.175062,33.30959],[35.175062,33.309785],[35.175238,33.309785],[35.175238,33.30959]]},
-  {name:'Σπίτι 4, νότιο, τμήμα 2 (Γιώργος, buildings_12· κομμένο 2–3 m από τα δυτικά, για να μην πατά στον περιφερειακό δρόμο)', type:'house', ll:[[35.17501,33.309712],[35.17501,33.309772],[35.175063,33.309772],[35.175063,33.309712]]}
+  {name:'Διοικητήριο (θέση από Γιώργο)', num:32, type:'hq', ll:[[35.175653,33.308192],[35.175533,33.308723],[35.175763,33.308787],[35.175864,33.308267]]}
 ];
 // κυματοειδής λαμαρίνα: αυλάκια γύρω από το τόξο, ραφές φύλλων, λεκέδες σκουριάς (1 πλακίδιο = 4 m)
 const QTEX=(()=>{const mk=f=>canvasTex(256,256,f);let s=3;const r=()=>(s=(s*16807)%2147483647)/2147483647;
@@ -1282,22 +1379,145 @@ function buildQuonsets(){
     const [A,B]=e(0)>=e(1)?[pts[0],pts[1]]:[pts[1],pts[2]];
     const rot=Math.atan2(-(B[0]-A[0]),-(B[1]-A[1]));
     flattenUnder(pts,6);
-    b.g=b.type==='rooms'?buildRoomRow(len,wid,-Math.sin(rot)>0?1:-1):b.type==='barrack'?buildBarrack(len,wid,false):b.type==='house'?buildBarrack(len,wid,false,true):b.type==='kitchen'?buildKitchen(len,wid):b.type==='pitch'?buildPitch(len,wid):b.type==='hq'?buildHQ(len,wid,-Math.sin(rot)>0?1:-1):buildQuonset(len,wid); b.g=mergeGroup(b.g); b.g.rotation.y=rot; b.pts=pts; scene.add(b.g); b.x=cx; b.z=cz; b.len=len;
+    b.g=b.type==='rooms'?buildRoomRow(len,wid,-Math.sin(rot)>0?1:-1):b.type==='barrack'?buildBarrack(len,wid,false):b.type==='kitchen'?buildKitchen(len,wid):b.type==='pitch'?buildPitch(len,wid):b.type==='hq'?buildHQ(len,wid,-Math.sin(rot)>0?1:-1):buildQuonset(len,wid); b.g=mergeGroup(b.g); b.g.rotation.y=rot; b.pts=pts; scene.add(b.g); b.x=cx; b.z=cz; b.len=len;
   }
   applyExag();
 }
 function placeQuonsets(){for(const b of QUONSETS){if(b.g)b.g.position.set(b.x,yOf(sampleH(b.x,b.z)),b.z);}}
 
+// ---------- Σχολή Γρηγορίου (περίγραμμα από Γιώργο, φωτογραφίες και δορυφορική) ----------
+// Εκτός στρατοπέδου, ~310 m ΝΑ της πύλης. Ένα ενιαίο κτίριο με το σχήμα του περιγράμματος, 4 όροφοι.
+// Ανοιχτές στοές στη νότια όψη της δυτικής πτέρυγας και στην ανατολική όψη της νότιας πτέρυγας·
+// στο νότιο άκρο κλειστό τμήμα με ψηλότερο κλιμακοστάσιο (από τις φωτογραφίες). Όπως το 1974, χωρίς τα σημερινά πρόσθετα του φυλακίου.
+const SCHOOL={
+  ll:[[35.173399,33.310767],[35.173236,33.311538],[35.17274,33.311659],[35.172771,33.311837],[35.173323,33.311701],[35.173323,33.311627],[35.17367,33.311744],[35.173715,33.311595],[35.173365,33.311451],[35.173472,33.31095],[35.173483,33.310956],[35.173519,33.310805]],
+  floors:4,
+  // στοές: πλευρά i (από κορυφή i στην i+1), τμήμα [από, έως] σε m από την αρχή της πλευράς
+  galleries:[{edge:0,from:2,to:-3},{edge:3,from:18,to:-2}],
+  tower:{edge:3,from:11,len:7},
+  closed:[{edge:1,from:-11,to:0},{edge:2,from:0,to:0},{edge:3,from:0,to:11}],   // κλειστό τμήμα στο νότιο άκρο: παράθυρα σε ζευγάρια   // κλιμακοστάσιο: 11–18 m από το νότιο άκρο της ανατολικής όψης
+  plaza:{utm:[528346.2,3892338.8],rx:19,rz:13.5}
+};
+const FH=3.3, FY=0.35;   // ύψος ορόφου, στάθμη ισογείου
+const SCHOOL_TEX=canvasTex(512,1024,(g,w,h)=>{let s=317;const r=()=>(s=(s*16807)%2147483647)/2147483647, F=SCHOOL.floors, fh=h/F;
+  g.fillStyle='#f4ead6';g.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){const x=r()*w,y=r()*h,R=20+r()*80,gr=g.createRadialGradient(x,y,0,x,y,R),d=r()<0.55;gr.addColorStop(0,d?`rgba(150,128,96,${.04+r()*.05})`:`rgba(255,250,236,${.08+r()*.1})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-R,y-R,2*R,2*R);}
+  for(let i=0;i<16000;i++){const v=r()<0.5?95:255;g.fillStyle=`rgba(${v},${v-6},${v-22},${r()*0.06})`;g.fillRect(r()*w,r()*h,1+r()*2,1+r()*2);}
+  for(let k=0;k<F;k++){const y0=k*fh+fh*0.1;                                   // τρεξίματα νερού κάτω από κάθε πλάκα (πιο έντονα κάτω από την ταράτσα)
+    for(let i=0;i<(k===0?22:9);i++){const x=r()*w,l=fh*(0.15+r()*(k===0?0.9:0.55)),ww=2+r()*7,gr=g.createLinearGradient(0,y0,0,y0+l);
+      gr.addColorStop(0,`rgba(115,100,78,${(k===0?.09:.05)+r()*.06})`);gr.addColorStop(1,'rgba(105,92,72,0)');g.fillStyle=gr;g.fillRect(x,y0,ww,l);}}
+  let gr=g.createLinearGradient(0,h,0,h-fh*0.35);gr.addColorStop(0,'rgba(120,98,70,.5)');gr.addColorStop(1,'rgba(120,98,70,0)');g.fillStyle=gr;g.fillRect(0,h-fh*0.35,w,fh*0.35);   // βρωμιά/πιτσιλιές στη βάση
+  for(let i=0;i<5;i++){const x=r()*w,y=r()*h,ww=30+r()*60,hh=20+r()*50;g.fillStyle=`rgba(${r()<.5?230:200},${r()<.5?220:195},${190},.35)`;g.fillRect(x,y,ww,hh);}   // μπαλώματα σοβά
+  g.strokeStyle='rgba(95,85,70,.22)';g.lineWidth=1;for(let i=0;i<10;i++){let x=r()*w,y=r()*h;g.beginPath();g.moveTo(x,y);for(let k=0;k<7;k++){x+=(r()-0.5)*16;y+=5+r()*10;g.lineTo(x,y);}g.stroke();}});   // τριχοειδείς ρωγμές
+const SM={wall:new THREE.MeshStandardMaterial({map:SCHOOL_TEX,bumpMap:SCHOOL_TEX,bumpScale:0.15,roughness:.9}),   // κρεμ σοβάς με φθορά
+  shade:new THREE.MeshStandardMaterial({map:TEX.plaster,color:0x9d9482,roughness:.95})};  // πίσω τοίχος στοάς (σκιασμένος)
+// παράθυρο σε όψη κάθετη στο x (sx = προς τα πού κοιτάει)
+function schoolWin(g,xf,sx,z,y,ww,wh){
+  box(0.1,wh,ww,M.dark,xf+sx*0.02,y,z,g);
+  box(0.03,wh-0.12,ww-0.12,M.glass,xf+sx*0.07,y+0.06,z,g);
+  for(let k=0;k<=3;k++)box(0.06,wh,0.06,M.frame,xf+sx*0.1,y,z-ww/2+0.03+k*(ww-0.06)/3,g);
+  box(0.06,0.06,ww,M.frame,xf+sx*0.1,y+wh*0.7,z,g);
+  box(0.3,0.07,ww+0.2,M.coping,xf+sx*0.15,y-0.07,z,g);}
+// παράθυρο σε όψη (τοπικό +x = έξω): μεταλλικό πλαίσιο, μερικά μισάνοιχτα φύλλα, ξύλινα παντζούρια σε μερικά (shut=true: επιτρέπονται)
+function schoolWin2(f,z,y,ww,wh,rr,shut){
+  box(0.12,wh,ww,M.dark,0.0,y,z,f);
+  const np=ww>1.6?3:ww>0.9?2:1, pw=ww/np;
+  for(let i=0;i<np;i++){const zc=z-ww/2+(i+0.5)*pw, open=rr()<0.12;
+    if(open)box(0.03,wh-0.1,(pw-0.08)*0.45,M.glass,0.02,y+0.05,zc+pw*0.24,f);       // φύλλο ανοιγμένο προς τα μέσα: φαίνεται το σκοτεινό κενό
+    else box(0.03,wh-0.1,pw-0.08,rr()<0.15?M.dark:M.glass,0.06,y+0.05,zc,f);}
+  for(let i=0;i<=np;i++)box(0.07,wh,0.06,M.frame,0.09,y,z-ww/2+i*pw,f);
+  box(0.07,0.06,ww,M.frame,0.09,y+wh*0.68,z,f); box(0.07,0.06,ww,M.frame,0.09,y+wh-0.06,z,f); box(0.07,0.06,ww,M.frame,0.09,y,z,f);
+  box(0.32,0.07,ww+0.2,M.coping,0.15,y-0.07,z,f);
+  if(shut&&rr()<0.55){const a=rr()<0.5?1.35:0.2+rr()*0.6;                              // ανοιχτά ή μισόκλειστα παντζούρια
+    for(const s of[-1,1]){const p=new THREE.Group();p.position.set(0.08,y,z+s*ww/2);p.rotation.y=-s*a;f.add(p);box(0.05,wh,ww/2,M.shutter,0.03,0,-s*ww/4,p);}}}
+// πρισματικό σώμα από το περίγραμμα (P σε τοπικές x,z), από y0 έως y1
+function prism(P,y0,y1,mat,p){const s=new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,-z)));
+  const g=new THREE.ExtrudeGeometry(s,{depth:y1-y0,bevelEnabled:false}); g.rotateX(-Math.PI/2);
+  const uv=g.attributes.uv, D=y1-y0, side=g.groups.find(q=>q.materialIndex===1);
+  for(let i=0;i<uv.count;i++){const isSide=side&&i>=side.start&&i<side.start+side.count;
+    if(mat===SM.wall&&isSide)uv.setXY(i,uv.getX(i)/8,(1-uv.getY(i))/D); else uv.setXY(i,uv.getX(i)/4,uv.getY(i)/4);}
+  return mesh(g,mat,0,y0,0,p);}
+function buildSchoolBody(P){
+  const g=new THREE.Group(), n=P.length, F=SCHOOL.floors, top=FY+F*FH;
+  const inside=(x,z)=>inPoly(x,z,P);
+  prism(P,-5,FY,M.plinth,g); prism(P,FY,top,SM.wall,g);
+  const roof=mesh(new THREE.ShapeGeometry(new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,-z)))).rotateX(-Math.PI/2),M.tar,0,top+0.03,0,g); roof.castShadow=false;
+  for(let e=0;e<n;e++){
+    let [ax,az]=P[e],[bx,bz]=P[(e+1)%n]; const L=Math.hypot(bx-ax,bz-az); if(L<1)continue;
+    let ux=(bx-ax)/L,uz=(bz-az)/L, nx=uz,nz=-ux, rev=false;
+    if(inside((ax+bx)/2+nx*0.5,(az+bz)/2+nz*0.5)){rev=true;[ax,az,bx,bz]=[bx,bz,ax,az];ux=-ux;uz=-uz;nx=uz;nz=-ux;}
+    // πλαίσιο όψης: τοπικό +x = έξω, +z = κατά μήκος της πλευράς
+    const f=new THREE.Group(); f.position.set(ax,0,az); f.rotation.y=Math.atan2(ux,uz); g.add(f);
+    const at=d=>rev?L-d:d;                               // απόσταση από την αρχή της πλευράς όπως ορίζεται στο SCHOOL
+    for(let k=1;k<=F;k++)box(0.25,0.32,L+0.25,M.conc,0.05,FY+k*FH-0.32,L/2,f);     // ζώνες πλακών
+    box(0.22,0.7,L+0.22,M.conc,-0.08,top,L/2,f); box(0.34,0.07,L+0.3,M.coping,-0.06,top+0.7,L/2,f);   // στηθαίο ταράτσας
+    if(L<4)continue;
+    const gal=SCHOOL.galleries.filter(q=>q.edge===e).map(q=>{let a=q.from,b=q.to<0?L+q.to:q.to;[a,b]=[at(a),at(b)];return [Math.min(a,b),Math.max(a,b)];});
+    const tw=SCHOOL.tower.edge===e?(()=>{const a=at(SCHOOL.tower.from),b=at(SCHOOL.tower.from+SCHOOL.tower.len);return [Math.min(a,b),Math.max(a,b)];})():null;
+    for(const [g0,g1] of gal){const gl=g1-g0, nb=Math.max(1,Math.round(gl/3.8)), bay=gl/nb, zc=(g0+g1)/2;
+      for(let k=0;k<F;k++){const y=FY+k*FH;
+        box(0.06,FH-0.32,gl,SM.shade,0.03,y,zc,f);                                         // βάθος στοάς
+        for(let b=0;b<=nb;b++)box(0.38,FH-0.32,0.38,M.conc,0.25,y,g0+b*bay,f);              // κολόνες
+        if(k>0){box(0.18,1.05,gl,SM.wall,0.3,y,zc,f);box(0.34,0.07,gl+0.1,M.coping,0.3,y+1.05,zc,f);}   // στηθαίο
+        for(let b=0;b<nb;b++){const z=g0+(b+0.5)*bay;
+          if(b%3!==1){box(0.08,2.2,1.0,M.door,0.08,y,z-bay*0.28,f);schoolWin2(f,z+bay*0.14,y+1.0,bay*0.45,1.35,()=>((b*7+k*3)%10)/10,false);}
+          else schoolWin2(f,z,y+0.9,bay*0.7,1.5,()=>((b*5+k)%10)/10,false);}}}
+    if(tw){const [t0,t1]=tw, th=top+2.6-FY;
+      box(16.6,th,t1-t0,SM.wall,-7.7,FY,(t0+t1)/2,f); box(16.9,5.4,t1-t0,M.plinth,-7.7,-5,(t0+t1)/2,f);
+      box(17,0.5,t1-t0+0.3,M.conc,-7.7,FY+th,(t0+t1)/2,f);
+      for(let k=0;k<F;k++){const y=FY+k*FH+FH*0.5;for(const s of[-1,1])box(0.1,2.0,1.0,M.dark,0.62,y,(t0+t1)/2+s*1.6,f);}
+      box(0.1,2.3,1.6,M.door,0.63,FY,(t0+t1)/2,f);}
+    // παράθυρα όπου δεν υπάρχει στοά ή κλιμακοστάσιο
+    const busy=gal.concat(tw?[tw]:[]), nb=Math.max(1,Math.round((L-1.5)/3.8)), bay=(L-1.5)/nb;
+    const closed=SCHOOL.closed.filter(q=>q.edge===e).map(q=>{const a=at(q.from<0?L+q.from:q.from),b=at(q.to<=0?L+q.to:q.to);return [Math.min(a,b),Math.max(a,b)];});
+    let sd=97+e*131; const rr=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    const solid=nb>5?Math.floor(nb*(0.3+rr()*0.4)):-1;                                  // ένας τυφλός τοίχος (κλιμακοστάσιο/τουαλέτες) στις μακριές όψεις
+    for(let b=0;b<nb;b++){const z=0.75+(b+0.5)*bay; if(busy.some(([a,c])=>z>a-1.6&&z<c+1.6))continue;
+      const pair=closed.some(([a,c])=>z>a-0.5&&z<c+0.5);
+      for(let k=0;k<F;k++){const y=FY+k*FH;
+        if(pair){for(const s of[-1,1])schoolWin2(f,z+s*0.85,y+1.05,1.0,1.35,rr,true);}
+        else if(b===solid){schoolWin2(f,z,y+1.8,0.7,0.6,rr,false);}                   // μικρό φεγγίτη
+        else schoolWin2(f,z,y+0.95,Math.min(bay*0.66,2.6),1.55,rr,false);}}
+  }
+  return g;}
+function buildSchool(){
+  const P=SCHOOL.ll.map(([la,lo])=>toScene(...ll2utm(la,lo,DEM.utm.zone)));
+  const [px,pz]=toScene(...SCHOOL.plaza.utm), pl=[]; for(let k=0;k<16;k++){const a=k/16*Math.PI*2;pl.push([px+Math.cos(a)*SCHOOL.plaza.rx,pz+Math.sin(a)*SCHOOL.plaza.rz]);}
+  flattenUnder(pl,6); flattenUnder(P,12);
+  const cx=P.reduce((a,p)=>a+p[0],0)/P.length, cz=P.reduce((a,p)=>a+p[1],0)/P.length;
+  SCHOOL.g=mergeGroup(buildSchoolBody(P.map(([x,z])=>[x-cx,z-cz]))); SCHOOL.g.position.set(cx,0,cz); scene.add(SCHOOL.g);
+  // πλατεία με κυκλικό μοτίβο και σιντριβάνι (βορειοδυτικά, από τη δορυφορική)
+  const pg=new THREE.Group(), {rx,rz}=SCHOOL.plaza;
+  const pave=mesh(new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2),M.conc,0,0,0,pg); pave.scale.set(rx,1,rz); pave.castShadow=false;
+  const ochre=new THREE.MeshStandardMaterial({color:0xb98a55,roughness:.9});
+  const ring=mesh(new THREE.RingGeometry(3.4,7.3,48).rotateX(-Math.PI/2),ochre,0,0.03,0,pg); ring.castShadow=false;
+  const disk=mesh(new THREE.CircleGeometry(3.4,40).rotateX(-Math.PI/2),M.coping,0,0.02,0,pg); disk.castShadow=false;
+  mesh(new THREE.CylinderGeometry(1.7,1.8,0.55,32,1,true),M.conc,0,0.27,0,pg);
+  mesh(new THREE.TorusGeometry(1.75,0.1,6,32).rotateX(Math.PI/2),M.coping,0,0.55,0,pg);
+  mesh(new THREE.CircleGeometry(1.7,32).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x3d5560,roughness:.15,metalness:.3}),0,0.42,0,pg);
+  mesh(new THREE.CylinderGeometry(0.22,0.3,1.2,12),M.conc,0,0.6,0,pg);
+  mesh(new THREE.CylinderGeometry(0.75,0.25,0.3,20),M.conc,0,1.35,0,pg);
+  SCHOOL.plazaG=pg; pg.position.set(px,0,pz); scene.add(pg);
+  SCHOOL.x=cx; SCHOOL.z=cz; SCHOOL.px=px; SCHOOL.pz=pz; SCHOOL.pts=P; SCHOOL.plazaPts=pl;
+  applyExag();
+}
+function placeSchool(){if(!SCHOOL.g)return; SCHOOL.g.position.y=yOf(sampleH(SCHOOL.x,SCHOOL.z)); SCHOOL.plazaG.position.y=yOf(sampleH(SCHOOL.px,SCHOOL.pz))+0.04;}
+const inPoly=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;}return c;};
+// σημείο πάνω στη Σχολή ή στην πλατεία (για να μη φυτρώνει βλάστηση εκεί)
+function inSchool(x,z){if(!SCHOOL.pts)return false;if(Math.hypot(x-SCHOOL.x,z-SCHOOL.z)>80)return false;
+  if(((x-SCHOOL.px)/(SCHOOL.plaza.rx+1.5))**2+((z-SCHOOL.pz)/(SCHOOL.plaza.rz+1.5))**2<1)return true;
+  if(inPoly(x,z,SCHOOL.pts))return true; for(const d of[[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]])if(inPoly(x+d[0],z+d[1],SCHOOL.pts))return true; return false;}
+
 // ---------- Βλάστηση (θάμνοι, δέντρα) ----------
 const VEG=[];
 function makeVegetation(){
-  const avoid=MODELS.map(o=>({x:o.x,z:o.z,r:o.id==='church'?16:o.id==='gate'?9:0})).concat(HELIPADS.map(h=>({x:h.cx,z:h.cz,r:17}))).concat(BUILDINGS.map(b=>({x:b.x,z:b.z,r:b.len/2+7}))).concat(QUONSETS.map(b=>({x:b.x,z:b.z,r:b.len/2+6})));
+  const avoid=MODELS.map(o=>({x:o.x,z:o.z,r:o.id==='church'?16:o.id==='heroon'?7:o.id==='egate'?12:o.id==='gate'?9:0})).concat(HELIPADS.map(h=>({x:h.cx,z:h.cz,r:17}))).concat(BUILDINGS.map(b=>({x:b.x,z:b.z,r:b.len/2+7}))).concat(QUONSETS.map(b=>({x:b.x,z:b.z,r:b.len/2+6})));
   const alley=MODELS.find(o=>o.id==='alley');
   const nearAlley=(x,z)=>{if(!alley)return false;const dx=x-alley.x,dz=z-alley.z,t=dx*alley.dir[0]+dz*alley.dir[1];return t>-4&&t<alley.len+4&&Math.abs(dx*alley.dir[1]-dz*alley.dir[0])<8;};
   let seed=11; const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const shrubs=[], trees=[];
   for(let k=0;k<60000&&shrubs.length<2600;k++){const x=(rr()-0.5)*W*0.99,z=(rr()-0.5)*H*0.99;
-    if(at(GROUND.road,x,z)>0.05||nearAlley(x,z)||(FENCE&&FENCE.posts.some(p=>Math.abs(p[0]-x)<2&&Math.abs(p[1]-z)<2))||avoid.some(a=>Math.hypot(x-a.x,z-a.z)<a.r))continue;
+    if(at(GROUND.road,x,z)>0.05||nearAlley(x,z)||inSchool(x,z)||(FENCE&&FENCE.posts.some(p=>Math.abs(p[0]-x)<2&&Math.abs(p[1]-z)<2))||avoid.some(a=>Math.hypot(x-a.x,z-a.z)<a.r))continue;
     const v=at(GROUND.veg,x,z);
     if(rr()<0.03+v*0.3)shrubs.push([x,z,0.7+rr()*1.3*(0.5+v),rr()]);
     if((v>0.55&&rr()<0.03||rr()<0.004)&&trees.length<500)trees.push([x,z,5+rr()*7,rr()]);}
@@ -1323,8 +1543,8 @@ function placeVegetation(){const o=new THREE.Object3D();
 function makeFenceBelt(){
   if(!FENCE)return;
   let seed=29; const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const avoid=MODELS.map(o=>({x:o.x,z:o.z,r:o.id==='church'?16:o.id==='gate'?20:0})).concat(HELIPADS.map(h=>({x:h.cx,z:h.cz,r:17}))).concat(BUILDINGS.map(b=>({x:b.x,z:b.z,r:b.len/2+6}))).concat(QUONSETS.map(b=>({x:b.x,z:b.z,r:b.len/2+5})));
-  const ok=(x,z)=>Math.abs(x)<W/2-2&&Math.abs(z)<H/2-2&&at(GROUND.road,x,z)<0.05&&!avoid.some(a=>Math.hypot(x-a.x,z-a.z)<a.r);
+  const avoid=MODELS.map(o=>({x:o.x,z:o.z,r:o.id==='church'?16:o.id==='heroon'?7:o.id==='egate'?12:o.id==='gate'?20:0})).concat(HELIPADS.map(h=>({x:h.cx,z:h.cz,r:17}))).concat(BUILDINGS.map(b=>({x:b.x,z:b.z,r:b.len/2+6}))).concat(QUONSETS.map(b=>({x:b.x,z:b.z,r:b.len/2+5})));
+  const ok=(x,z)=>Math.abs(x)<W/2-2&&Math.abs(z)<H/2-2&&at(GROUND.road,x,z)<0.05&&!inSchool(x,z)&&!avoid.some(a=>Math.hypot(x-a.x,z-a.z)<a.r);
   const shrubs=[], round=[], cyp=[]; let dist=0;
   for(const run of FENCE.wires)for(let k=0;k<run.length-1;k++){
     const [ax,az]=run[k],[bx,bz]=run[k+1],L=Math.hypot(bx-ax,bz-az); if(L<0.01)continue;
@@ -1337,11 +1557,11 @@ function makeFenceBelt(){
         if(rr()<0.3)cyp.push([x,z,7+rr()*6,rr()]); else round.push([x,z,5+rr()*4.5,rr()]);}}
     dist+=L;}
   // δέντρα και θάμνοι γύρω από τα κτίρια, τυχαία, 4–13 m από τους τοίχους
-  const polys=BUILDINGS.concat(QUONSETS).filter(b=>b.ll).map(b=>b.ll.map(([la,lo])=>toScene(...ll2utm(la,lo,DEM.utm.zone))));
+  const polys=BUILDINGS.concat(QUONSETS).filter(b=>b.ll).concat([SCHOOL]).map(b=>b.ll.map(([la,lo])=>toScene(...ll2utm(la,lo,DEM.utm.zone))));
   const dPoly=(x,z,P)=>{let c=false,d=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c;
     const vx=xi-xj,vz=zi-zj,t=Math.max(0,Math.min(1,((x-xj)*vx+(z-zj)*vz)/(vx*vx+vz*vz)));d=Math.min(d,Math.hypot(x-xj-vx*t,z-zj-vz*t));}return c?0:d;};
   const ch=MODELS.find(o=>o.id==='church'), gt=MODELS.find(o=>o.id==='gate');
-  const okB=(x,z,m)=>Math.abs(x)<W/2-2&&Math.abs(z)<H/2-2&&at(GROUND.road,x,z)<0.05&&polys.every(P=>dPoly(x,z,P)>m)&&(!ch||Math.hypot(x-ch.x,z-ch.z)>13)&&(!gt||Math.hypot(x-gt.x,z-gt.z)>18)&&!HELIPADS.some(h=>Math.hypot(x-h.cx,z-h.cz)<17);
+  const okB=(x,z,m)=>Math.abs(x)<W/2-2&&Math.abs(z)<H/2-2&&at(GROUND.road,x,z)<0.05&&polys.every(P=>dPoly(x,z,P)>m)&&(!ch||Math.hypot(x-ch.x,z-ch.z)>13)&&(!gt||Math.hypot(x-gt.x,z-gt.z)>18)&&!HELIPADS.some(h=>Math.hypot(x-h.cx,z-h.cz)<17)&&!inSchool(x,z);
   const ring=[];
   for(const P of polys){const cx=P.reduce((a,p)=>a+p[0],0)/P.length,cz=P.reduce((a,p)=>a+p[1],0)/P.length;
     for(let i=0;i<P.length;i++){const [ax,az]=P[i],[bx,bz]=P[(i+1)%P.length],L=Math.hypot(bx-ax,bz-az);let nx=-(bz-az)/L,nz=(bx-ax)/L;if((ax-cx)*nx+(az-cz)*nz<0){nx=-nx;nz=-nz;}
@@ -1429,11 +1649,14 @@ function buildAttack(){
   const fx=z=>{let b=null,d=1e9;for(const p of west){const e=Math.abs(p[1]-z);if(e<d){d=e;b=p[0];}}return b;};
   let seed=74; const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const N=6;
-  for(let i=0;i<N;i++){const z=z0+(z1-z0)*(i+0.3+rr()*0.4)/N, back=55+rr()*75, x=Math.max(-W/2+8,fx(z)-back);
+  // ελεύθερη ζώνη γύρω από το σφαγείο (τα τανκς και οι στρατιώτες δεν μπαίνουν μέσα στα κτίρια)
+  const keep=BUILDINGS.filter(b=>b.name.startsWith('Σφαγείο')&&b.pts).map(b=>[b.x,b.z]), near=(x,z,r)=>keep.some(([a,c])=>Math.hypot(x-a,z-c)<r);
+  for(let i=0;i<N;i++){let z=z0+(z1-z0)*(i+0.3+rr()*0.4)/N; const back=55+rr()*75; let x=Math.max(-W/2+8,fx(z)-back);
+    for(const [a,c] of keep)if(Math.hypot(x-a,z-c)<45){z=c+(z>=c?1:-1)*48;x=Math.max(-W/2+8,fx(z)-back);}
     const g=buildTank(); g.rotation.y=(rr()-0.5)*0.35; scene.add(g); ATTACK.tanks.push({g,x,z});
     // ομάδα πεζικού πίσω και δίπλα σε κάθε τανκ
     const m=4+Math.floor(rr()*4);
-    for(let k=0;k<m;k++){const sx=x-6-rr()*22, sz=z+(rr()-0.5)*26; if(sx<-W/2+3)continue;
+    for(let k=0;k<m;k++){const sx=x-6-rr()*22, sz=z+(rr()-0.5)*26; if(sx<-W/2+3||near(sx,sz,28))continue;
       const s=buildSoldier(rr()); s.rotation.y=(rr()-0.5)*0.5; scene.add(s); ATTACK.troops.push({g:s,x:sx,z:sz});}}
   placeAttack();
 }
@@ -1442,11 +1665,10 @@ function placeAttack(){for(const u of ATTACK.tanks.concat(ATTACK.troops)){u.g.po
 // ---------- Εκκίνηση ----------
 const loadEl=document.getElementById('load');
 try{
-  const [h,img]=await Promise.all([loadDEM(),loadImage(IMAGERY.url),loadGrid(FAR),loadGrid(HOR)]);
+  const [h,img]=await Promise.all([loadDEM(),loadImage(IMAGERY.url)]);
   heights=h; base=DEM.min-5;
   const G=composeGround(img); const tex=new THREE.Texture(G.sat); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate=true;
-  buildTerrain(tex); mats.nat=naturalMaterial(G.mask); terrain.material=mats.nat;
-  {const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='rgb(0,40,125)';x.fillRect(0,0,4,4);buildSurroundings(naturalMaterial(c));} skirt.visible=false; placeSurroundings(); makeMarkers(); makeModels(); buildFences(); buildHelipads(); buildBuildings(); buildQuonsets(); makeBuildingNumbers(); makeVegetation(); makeFenceBelt(); buildAttack(); placeSites(); setSun(+sunIn.value);
+  buildTerrain(tex); mats.nat=naturalMaterial(G.mask); terrain.material=mats.nat; buildSurround(); makeMarkers(); makeModels(); buildFences(); buildHelipads(); buildBuildings(); buildQuonsets(); buildSchool(); makeBuildingNumbers(); makeVegetation(); makeFenceBelt(); buildAttack(); placeSites(); setSun(+sunIn.value);
   const v=VIEWS[0].f(); camera.position.set(...v.c); camera.lookAt(...v.t); syncLook();
   loadEl.style.opacity=0; setTimeout(()=>loadEl.remove(),700);
   
