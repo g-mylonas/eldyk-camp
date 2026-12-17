@@ -198,7 +198,10 @@ const DEM = {
   min: 140.67227, max: 185.86104, // m (EGM2008) για 0 και 65535
   utm: {zone: 36, west: 527400, north: 3893240} // κέντρο πρώτου pixel, EPSG:32636
 };
-const IMAGERY = {url: 's2_camp.jpg', padM: 5}; // η εικόνα καλύπτει 5 m επιπλέον σε κάθε πλευρά
+const IMAGERY = {url: 's2_camp.jpg', padM: 5};
+// Ευρύτερο ανάγλυφο γύρω από το στρατόπεδο (Copernicus GLO-30, με καμπυλότητα γης): πλέγματα κεντραρισμένα στο κέντρο της σκηνής
+const FAR = {url:'dem_far_25m.png', n:321, half:4000, res:25, min:117.404, max:227.807};        // ±4 km, 25 m
+const HOR = {url:'dem_horizon_250m.png', n:241, half:30000, res:250, min:-141.265, max:1373.323}; // ±30 km, 250 m (Πενταδάκτυλος στα Β) // η εικόνα καλύπτει 5 m επιπλέον σε κάθε πλευρά
 const ROADS=[
   {name:'Δρόμος πύλης–εκκλησίας (Γιώργος)', ll:[[35.174973, 33.30868], [35.175043, 33.308659], [35.175369, 33.307827], [35.175473, 33.30769], [35.17555, 33.307653], [35.175655, 33.307634], [35.175907, 33.307698], [35.175999, 33.307371], [35.176072, 33.307149], [35.176188, 33.306735], [35.176317, 33.306304], [35.176381, 33.306035], [35.17646, 33.305743], [35.176613, 33.305612], [35.176699, 33.305429], [35.176793, 33.305233], [35.176861, 33.305113], [35.177047, 33.305115], [35.177045, 33.305217], [35.176898, 33.305201], [35.176786, 33.305314], [35.176714, 33.305496], [35.176666, 33.305617], [35.176565, 33.305714], [35.176473, 33.305834], [35.176376, 33.306269], [35.176276, 33.306671], [35.176006, 33.307602], [35.175991, 33.307755], [35.176021, 33.307908], [35.176008, 33.308042], [35.175984, 33.308165], [35.176113, 33.30839], [35.176034, 33.308887], [35.175951, 33.309394], [35.175844, 33.30938], [35.17592, 33.308978], [35.176043, 33.308465], [35.175927, 33.308272], [35.175949, 33.308031], [35.175966, 33.307854], [35.175916, 33.307773], [35.17578, 33.307723], [35.175635, 33.307706], [35.175477, 33.307773], [35.175401, 33.307916], [35.175282, 33.30817], [35.175186, 33.308417], [35.175107, 33.308634], [35.175098, 33.30871], [35.175909, 33.308911], [35.175885, 33.308972], [35.174971, 33.308744], [35.174973, 33.30868]]},
   {name:'Σύνδεση με εκκλησία', utm:[[527782.2,3892719.8],[527791.5,3892719.6],[527795,3892741],[527785,3892741]]},
@@ -255,7 +258,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,LOWQ?1.5:2));
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.8;
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=LOWQ?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(45,1,0.5,30000);
+const camera=new THREE.PerspectiveCamera(45,1,0.5,80000);
 const controls=new OrbitControls(camera,canvas);
 controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.495; controls.minDistance=8; controls.maxDistance=5000;
 
@@ -265,7 +268,7 @@ const sunLight=new THREE.DirectionalLight(0xfff3e0,3.2); sunLight.castShadow=tru
 sunLight.shadow.mapSize.setScalar(LOWQ?2048:4096); const sc=sunLight.shadow.camera; sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=100;sc.far=8000; sunLight.shadow.bias=-0.0004; sunLight.shadow.normalBias=2;
 scene.add(sunLight,sunLight.target);
 const hemi=new THREE.HemisphereLight(0xbcd6ff,0x6b5236,0.9); scene.add(hemi);
-scene.fog=new THREE.FogExp2(0xc9d6e0,0.00032);
+scene.fog=new THREE.FogExp2(0xc9d6e0,0.0001); // αχλή: το στρατόπεδο καθαρό, ο Πενταδάκτυλος (~15–20 km) αχνός
 // ---------- Γραφικά: φωτισμός περιβάλλοντος από τον ουρανό, σκιές που ακολουθούν την κάμερα, ambient occlusion, διόρθωση χρωμάτων ----------
 const SUN_DIR=new THREE.Vector3(0,1,0);
 const pmrem=new THREE.PMREMGenerator(renderer), envScene=new THREE.Scene(), envSky=new Sky(); envSky.scale.setScalar(1000); envSky.material.uniforms=sky.material.uniforms; envScene.add(envSky);
@@ -315,6 +318,38 @@ async function loadDEM(){
 }
 
 let terrain, skirt, mats={};
+async function loadGrid(G){const img=await loadImage(G.url);const cv=document.createElement('canvas');cv.width=cv.height=G.n;const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0);
+  const d=c.getImageData(0,0,G.n,G.n).data,o=new Float32Array(G.n*G.n);for(let k=0;k<o.length;k++)o[k]=G.min+((d[k*4]<<8)|d[k*4+1])/65535*(G.max-G.min);G.h=o;return G;}
+function gridH(G,x,z){const gx=Math.max(0,Math.min(G.n-1.001,(x+G.half)/G.res)),gz=Math.max(0,Math.min(G.n-1.001,(z+G.half)/G.res)),i=Math.floor(gx),j=Math.floor(gz),fx=gx-i,fz=gz-j,n=G.n,h=G.h;
+  return (h[j*n+i]*(1-fx)+h[j*n+i+1]*fx)*(1-fz)+(h[(j+1)*n+i]*(1-fx)+h[(j+1)*n+i+1]*fx)*fz;}
+let farMesh=null, horMesh=null, farTrees=null;
+function buildSurroundings(mat){
+  for(const G of[FAR,HOR]){const g=new THREE.PlaneGeometry(2*G.half,2*G.half,G.n-1,G.n-1);g.rotateX(-Math.PI/2);
+    const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.userData.noAO=true;scene.add(m);if(G===FAR)farMesh=m;else horMesh=m;}
+  // σκόρπια δέντρα/θάμνοι στο ευρύτερο έδαφος (χαμηλής λεπτομέρειας, κατά συστάδες)
+  let seed=91; const rr=()=>(seed=(seed*16807)%2147483647)/2147483647; const items=[];
+  for(let k=0;k<40000&&items.length<4500;k++){const x=(rr()-0.5)*2*FAR.half*0.98,z=(rr()-0.5)*2*FAR.half*0.98;
+    if(Math.abs(x)<W/2+15&&Math.abs(z)<H/2+15)continue;
+    const cl=Math.sin(x*0.004+1.3)*Math.sin(z*0.0035+0.4)+Math.sin(x*0.011-z*0.009)*0.5; if(rr()>0.25+0.45*Math.max(0,cl))continue;
+    items.push([x,z,rr()<0.25?5+rr()*6:1.6+rr()*2.2,rr()]);}
+  const geo=new THREE.IcosahedronGeometry(1,1); const mt=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
+  const T=new THREE.InstancedMesh(geo,mt,items.length); T.castShadow=false; T.receiveShadow=true; T.userData.noAO=true;
+  const col=new THREE.Color(); items.forEach((t,i)=>{col.setHSL(0.20+t[3]*0.07,0.32,0.16+t[3]*0.08);T.setColorAt(i,col);});
+  scene.add(T); farTrees={mesh:T,items};
+}
+function placeSurroundings(){
+  if(!farMesh)return;
+  const inR=(x,z,m)=>Math.abs(x)<W/2-m&&Math.abs(z)<H/2-m, onR=(x,z)=>Math.abs(x)<=W/2+0.01&&Math.abs(z)<=H/2+0.01;
+  {const p=farMesh.geometry.attributes.position;for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k);
+    let h=FAR.h[k]; if(onR(x,z))h=sampleH(Math.max(-W/2,Math.min(W/2,x)),Math.max(-H/2,Math.min(H/2,z)))-(inR(x,z,0.5)?1.2:0.05);
+    p.setY(k,yOf(h));}p.needsUpdate=true;farMesh.geometry.computeVertexNormals();farMesh.geometry.computeBoundingSphere();}
+  {const p=horMesh.geometry.attributes.position,F=FAR.half;for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k);
+    let h=HOR.h[k]; if(Math.abs(x)<=F+0.01&&Math.abs(z)<=F+0.01)h=gridH(FAR,x,z)-((Math.abs(x)<F-1&&Math.abs(z)<F-1)?25:0.3);
+    p.setY(k,yOf(h));}p.needsUpdate=true;horMesh.geometry.computeVertexNormals();horMesh.geometry.computeBoundingSphere();}
+  const o=new THREE.Object3D(); farTrees.items.forEach(([x,z,h,r],i)=>{const y=yOf(gridH(FAR,x,z));o.position.set(x,y+h*0.45,z);o.rotation.set(0,r*6.28,0);o.scale.set(h*0.55,h*0.5,h*0.55);o.updateMatrix();farTrees.mesh.setMatrixAt(i,o.matrix);});
+  farTrees.mesh.instanceMatrix.needsUpdate=true; farTrees.mesh.computeBoundingSphere();
+  if(terrain.userData.ground)terrain.userData.ground.position.y=yOf(HOR.min)-30;
+}
 function buildTerrain(tex){
   const g=new THREE.PlaneGeometry(W,H,DEM.w-1,DEM.h-1); g.rotateX(-Math.PI/2);
   // ύψη ως attribute για αλλαγή υπερβολής χωρίς ανακατασκευή
@@ -355,7 +390,7 @@ function applyExag(){
     pos.push(ax,ay,az, ax,bottom,az, bx,by,bz,  bx,by,bz, ax,bottom,az, bx,bottom,bz);}
   skirt.geometry.dispose(); skirt.geometry=new THREE.BufferGeometry(); skirt.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); skirt.geometry.computeVertexNormals();
   skirt.material.side=THREE.DoubleSide;
-  placeSites();
+  placeSites(); placeSurroundings();
 }
 
 // ---------- Μοντέλα κτιρίων (από φωτογραφίες αναφοράς) ----------
@@ -1390,10 +1425,11 @@ function placeAttack(){for(const u of ATTACK.tanks.concat(ATTACK.troops)){u.g.po
 // ---------- Εκκίνηση ----------
 const loadEl=document.getElementById('load');
 try{
-  const [h,img]=await Promise.all([loadDEM(),loadImage(IMAGERY.url)]);
+  const [h,img]=await Promise.all([loadDEM(),loadImage(IMAGERY.url),loadGrid(FAR),loadGrid(HOR)]);
   heights=h; base=DEM.min-5;
   const G=composeGround(img); const tex=new THREE.Texture(G.sat); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=renderer.capabilities.getMaxAnisotropy(); tex.needsUpdate=true;
-  buildTerrain(tex); mats.nat=naturalMaterial(G.mask); terrain.material=mats.nat; makeMarkers(); makeModels(); buildFences(); buildHelipads(); buildBuildings(); buildQuonsets(); makeBuildingNumbers(); makeVegetation(); makeFenceBelt(); buildAttack(); placeSites(); setSun(+sunIn.value);
+  buildTerrain(tex); mats.nat=naturalMaterial(G.mask); terrain.material=mats.nat;
+  {const c=document.createElement('canvas');c.width=c.height=4;const x=c.getContext('2d');x.fillStyle='rgb(0,40,125)';x.fillRect(0,0,4,4);buildSurroundings(naturalMaterial(c));} skirt.visible=false; placeSurroundings(); makeMarkers(); makeModels(); buildFences(); buildHelipads(); buildBuildings(); buildQuonsets(); makeBuildingNumbers(); makeVegetation(); makeFenceBelt(); buildAttack(); placeSites(); setSun(+sunIn.value);
   const v=VIEWS[0].f(); camera.position.set(...v.c); camera.lookAt(...v.t); syncLook();
   loadEl.style.opacity=0; setTimeout(()=>loadEl.remove(),700);
   
